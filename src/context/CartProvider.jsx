@@ -1,34 +1,68 @@
 import { useEffect, useState } from "react";
 import { CartContext } from "./CartContext";
+import { useAuth } from "../hooks/useAuth";
 
 export const CartProvider = ({ children }) => {
-  const [cartItems, setCartItems] = useState(() => {
-    const savedCart = localStorage.getItem("greenbasket-cart");
+  const { user } = useAuth();
 
-    return savedCart ? JSON.parse(savedCart) : [];
-  });
+  const cartStorageKey = user?.id
+    ? `greenbasket-cart-${user.id}`
+    : null;
+
+  const getInitialCart = () => {
+    if (!cartStorageKey) {
+      return [];
+    }
+
+    try {
+      const savedCart =
+        localStorage.getItem(cartStorageKey);
+
+      return savedCart
+        ? JSON.parse(savedCart)
+        : [];
+    } catch (error) {
+      console.error(
+        "Failed to load cart:",
+        error
+      );
+
+      return [];
+    }
+  };
+
+  const [cartItems, setCartItems] =
+    useState(getInitialCart);
 
   useEffect(() => {
+    if (!cartStorageKey) {
+      return;
+    }
+
     localStorage.setItem(
-      "greenbasket-cart",
+      cartStorageKey,
       JSON.stringify(cartItems)
     );
-  }, [cartItems]);
+  }, [cartItems, cartStorageKey]);
 
   const addToCart = (product) => {
     setCartItems((currentItems) => {
-      const existingItem = currentItems.find(
-        (item) => item._id === product._id
-      );
+      const existingItem =
+        currentItems.find(
+          (item) =>
+            item._id === product._id
+        );
 
       if (existingItem) {
-        return currentItems.map((item) =>
-          item._id === product._id
-            ? {
-                ...item,
-                quantity: item.quantity + 1,
-              }
-            : item
+        return currentItems.map(
+          (item) =>
+            item._id === product._id
+              ? {
+                  ...item,
+                  quantity:
+                    item.quantity + 1,
+                }
+              : item
         );
       }
 
@@ -45,7 +79,8 @@ export const CartProvider = ({ children }) => {
   const removeFromCart = (productId) => {
     setCartItems((currentItems) =>
       currentItems.filter(
-        (item) => item._id !== productId
+        (item) =>
+          item._id !== productId
       )
     );
   };
@@ -56,7 +91,8 @@ export const CartProvider = ({ children }) => {
         item._id === productId
           ? {
               ...item,
-              quantity: item.quantity + 1,
+              quantity:
+                item.quantity + 1,
             }
           : item
       )
@@ -70,16 +106,25 @@ export const CartProvider = ({ children }) => {
           item._id === productId
             ? {
                 ...item,
-                quantity: item.quantity - 1,
+                quantity:
+                  item.quantity - 1,
               }
             : item
         )
-        .filter((item) => item.quantity > 0)
+        .filter(
+          (item) => item.quantity > 0
+        )
     );
   };
 
+  const clearCart = () => {
+    setCartItems([]);
+  };
+
   const cartCount = cartItems.reduce(
-    (total, item) => total + item.quantity,
+    (total, item) =>
+      total +
+      Number(item.quantity || 0),
     0
   );
 
@@ -92,6 +137,7 @@ export const CartProvider = ({ children }) => {
         removeFromCart,
         increaseQuantity,
         decreaseQuantity,
+        clearCart,
       }}
     >
       {children}

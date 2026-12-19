@@ -6,15 +6,126 @@ import Login from "../pages/Login";
 import Register from "../pages/Register";
 import ProductDetails from "../pages/ProductDetails";
 import Cart from "../pages/Cart";
+import Checkout from "../pages/Checkout";
+
+import ProtectedRoute from "./ProtectedRoute";
+import CustomerDashboard from "../pages/dashboard/CustomerDashboard";
+import MyOrders from "../pages/dashboard/MyOrders";
+import DashboardLayout from "../layouts/DashboardLayout";
+
+import DashboardRouter from "../pages/dashboard/DashboardRouter";
+
+import OrderDetails from "../pages/dashboard/OrderDetails";
+
+import MyProfile from "../pages/dashboard/MyProfile";
+import ManagerDashboard from "../pages/dashboard/ManagerDashboard";
+import ManagerProducts from "../pages/dashboard/ManagerProducts";
+import ManagerOrders from "../pages/dashboard/ManagerOrders";
+import AdminDashboard from "../pages/dashboard/AdminDashboard";
+
+import PaymentSuccess from "../pages/PaymentSuccess";
+import PaymentCancelled from "../pages/PaymentCancelled";
+import AdminUsers from "../pages/dashboard/AdminUsers";
+import AdminStores from "../pages/dashboard/AdminStores";
+import AdminCategories from "../pages/dashboard/AdminCategories";
+import AdminTransactions from "../pages/dashboard/AdminTransactions";
+
 function AppRoutes() {
   return (
     <Routes>
+      {/* Public Routes */}
+
       <Route path="/" element={<Home />} />
+
       <Route path="/shop" element={<Shop />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/shop/:id" element={<ProductDetails />} />
+
+      <Route
+        path="/shop/:id"
+        element={<ProductDetails />}
+      />
+
       <Route path="/cart" element={<Cart />} />
+
+      <Route path="/login" element={<Login />} />
+
+      <Route
+        path="/register"
+        element={<Register />}
+      />
+
+      {/* Protected Routes */}
+
+      <Route element={<ProtectedRoute />}>
+        <Route
+          path="/checkout"
+          element={<Checkout />}
+        />
+
+        <Route element={<DashboardLayout />}>
+          <Route
+            path="/dashboard"
+            element={<DashboardRouter />}
+
+          />
+          <Route
+            path="/dashboard/manager"
+            element={<ManagerDashboard />}
+          />
+          <Route
+            path="/dashboard/manager/products"
+            element={<ManagerProducts />}
+          />
+          <Route
+            path="/dashboard/manager/orders"
+            element={<ManagerOrders />}
+          />
+          <Route
+            path="/dashboard/customer"
+            element={<CustomerDashboard />}
+          />
+          <Route
+            path="/dashboard/orders/:orderId"
+            element={<OrderDetails />}
+          />
+          <Route
+            path="/dashboard/profile"
+            element={<MyProfile />}
+          />
+          <Route
+            path="/dashboard/orders"
+            element={<MyOrders />}
+          />
+          <Route
+            path="/payment-success"
+            element={<PaymentSuccess />}
+          />
+          <Route
+            path="/dashboard/admin"
+            element={<AdminDashboard />}
+          />
+          <Route
+            path="/dashboard/admin/users"
+            element={<AdminUsers />}
+          />
+
+          <Route
+            path="/payment-cancelled"
+            element={<PaymentCancelled />}
+          />
+          <Route
+            path="/dashboard/admin/stores"
+            element={<AdminStores />}
+          />
+          <Route
+            path="/dashboard/admin/transactions"
+            element={<AdminTransactions />}
+          />
+          <Route
+            path="/dashboard/admin/categories"
+            element={<AdminCategories />}
+          />
+        </Route>
+      </Route>
     </Routes>
   );
 }

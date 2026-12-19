@@ -1,0 +1,145 @@
+import axios from "axios";
+
+const API_URL =
+  "http://localhost:5000/api";
+
+// =====================================================
+// CUSTOMER ORDERS
+// =====================================================
+
+export const getOrdersByUser = async (
+  userId,
+  token
+) => {
+  const response =
+    await axios.get(
+      `${API_URL}/orders/user/${userId}`,
+      {
+        headers: {
+          Authorization:
+            `Bearer ${token}`,
+        },
+      }
+    );
+
+  return response.data;
+};
+
+// =====================================================
+// CREATE ORDER
+// =====================================================
+
+export const createOrder = async (
+  orderData,
+  token
+) => {
+  if (!token) {
+    throw new Error(
+      "Authentication token is missing"
+    );
+  }
+
+  const response =
+    await axios.post(
+      `${API_URL}/orders`,
+      orderData,
+      {
+        headers: {
+          Authorization:
+            `Bearer ${token}`,
+          "Content-Type":
+            "application/json",
+        },
+      }
+    );
+
+  return response.data;
+};
+
+// =====================================================
+// CANCEL CUSTOMER ORDER
+// =====================================================
+
+export const cancelOrder = async (
+  orderId,
+  token
+) => {
+  const response =
+    await axios.patch(
+      `${API_URL}/orders/${orderId}/cancel`,
+      {},
+      {
+        headers: {
+          Authorization:
+            `Bearer ${token}`,
+        },
+      }
+    );
+
+  return response.data;
+};
+
+// =====================================================
+// MANAGER ORDERS
+// =====================================================
+
+export const getManagerOrders =
+  async (token) => {
+    const response =
+      await axios.get(
+        `${API_URL}/orders/manager`,
+        {
+          headers: {
+            Authorization:
+              `Bearer ${token}`,
+          },
+        }
+      );
+
+    return response.data;
+  };
+
+// =====================================================
+// UPDATE MANAGER ORDER STATUS
+// =====================================================
+
+export const updateManagerOrderStatus =
+  async (
+    orderId,
+    status,
+    token
+  ) => {
+    const response =
+      await axios.patch(
+        `${API_URL}/orders/manager/${orderId}/status`,
+        { status },
+        {
+          headers: {
+            Authorization:
+              `Bearer ${token}`,
+          },
+        }
+      );
+
+    return response.data;
+  };
+
+// =====================================================
+// MANAGER STATISTICS
+// =====================================================
+
+export const getManagerStats =
+  async (token) => {
+    const response =
+      await axios.get(
+        `${API_URL}/orders/manager/stats`,
+        {
+          headers: {
+            Authorization:
+              `Bearer ${token}`,
+          },
+        }
+      );
+
+    return response.data;
+  };

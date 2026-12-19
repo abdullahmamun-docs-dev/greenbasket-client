@@ -1,8 +1,9 @@
-import { Link } from "react-router-dom";
+// import { Link } from "react-router-dom";
 import { User, Mail, Image, Lock, Users } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-
+import axios from "axios";
+import { Link, useNavigate } from "react-router-dom";
 function Register() {
   const {
     register,
@@ -13,12 +14,30 @@ function Register() {
       role: "Normal User",
     },
   });
+  const navigate = useNavigate();
 
-  const onSubmit = (data) => {
-    console.log("Registration data:", data);
+  const onSubmit = async (data) => {
+  try {
+    const response = await axios.post(
+      "http://localhost:5000/api/auth/register",
+      data
+    );
 
-    toast.success("Registration form submitted successfully!");
-  };
+    console.log("Registration response:", response.data);
+
+    toast.success("Registration successful!");
+
+    navigate("/login");
+  } catch (error) {
+    console.error("Registration error:", error);
+
+    const message =
+      error.response?.data?.message ||
+      "Registration failed. Please try again.";
+
+    toast.error(message);
+  }
+};
 
   return (
     <div className="auth-page">

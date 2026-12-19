@@ -9,6 +9,8 @@ import { toast } from "sonner";
 import axios from "axios";
 import { useAuth } from "../hooks/useAuth";
 
+
+const API_URL = import.meta.env.VITE_API_URL;
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -26,7 +28,7 @@ function Login() {
   const onSubmit = async (data) => {
     try {
       const response = await axios.post(
-        "http://localhost:5000/api/auth/login",
+        `${API_URL}/auth/login`,
         data
       );
 

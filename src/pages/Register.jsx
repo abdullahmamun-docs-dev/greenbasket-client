@@ -1,9 +1,11 @@
-// import { Link } from "react-router-dom";
 import { User, Mail, Image, Lock, Users } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
+
+const API_URL = import.meta.env.VITE_API_URL;
+
 function Register() {
   const {
     register,
@@ -14,37 +16,40 @@ function Register() {
       role: "Normal User",
     },
   });
+
   const navigate = useNavigate();
 
   const onSubmit = async (data) => {
-  try {
-    const response = await axios.post(
-      "http://localhost:5000/api/auth/register",
-      data
-    );
+    try {
+      const response = await axios.post(
+        `${API_URL}/auth/register`,
+        data
+      );
 
-    console.log("Registration response:", response.data);
+      console.log("Registration response:", response.data);
 
-    toast.success("Registration successful!");
+      toast.success("Registration successful!");
 
-    navigate("/login");
-  } catch (error) {
-    console.error("Registration error:", error);
+      navigate("/login");
+    } catch (error) {
+      console.error("Registration error:", error);
 
-    const message =
-      error.response?.data?.message ||
-      "Registration failed. Please try again.";
+      const message =
+        error.response?.data?.message ||
+        "Registration failed. Please try again.";
 
-    toast.error(message);
-  }
-};
+      toast.error(message);
+    }
+  };
 
   return (
     <div className="auth-page">
       <div className="container">
         <div className="auth-layout">
           <div className="auth-info">
-            <span className="section-eyebrow">WELCOME TO GREENBASKET</span>
+            <span className="section-eyebrow">
+              WELCOME TO GREENBASKET
+            </span>
 
             <h1 className="auth-info-title">
               Fresh groceries,
@@ -60,6 +65,7 @@ function Register() {
             <div className="auth-benefits">
               <div className="auth-benefit">
                 <span className="auth-benefit-icon">🥬</span>
+
                 <div>
                   <strong>Fresh Products</strong>
                   <p>Quality groceries from trusted stores.</p>
@@ -68,6 +74,7 @@ function Register() {
 
               <div className="auth-benefit">
                 <span className="auth-benefit-icon">🚚</span>
+
                 <div>
                   <strong>Fast Delivery</strong>
                   <p>Get your everyday essentials delivered.</p>
@@ -76,6 +83,7 @@ function Register() {
 
               <div className="auth-benefit">
                 <span className="auth-benefit-icon">🔒</span>
+
                 <div>
                   <strong>Secure Shopping</strong>
                   <p>Your account and orders stay protected.</p>
@@ -225,7 +233,10 @@ function Register() {
                 )}
               </div>
 
-              <button type="submit" className="auth-submit-button">
+              <button
+                type="submit"
+                className="auth-submit-button"
+              >
                 Create Account
               </button>
             </form>
@@ -234,7 +245,10 @@ function Register() {
               <span>Already have an account?</span>
             </div>
 
-            <Link to="/login" className="auth-secondary-button">
+            <Link
+              to="/login"
+              className="auth-secondary-button"
+            >
               Sign In
             </Link>
           </div>

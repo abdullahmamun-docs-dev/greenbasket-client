@@ -1,13 +1,15 @@
 import axios from "axios";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL;
 
 export const createStripeCheckoutSession = async (
   paymentData,
   token
 ) => {
   if (!token) {
-    throw new Error("Authentication token is missing");
+    throw new Error(
+      "Authentication token is missing"
+    );
   }
 
   const response = await axios.post(
@@ -29,7 +31,9 @@ export const verifyStripePayment = async (
   token
 ) => {
   if (!token) {
-    throw new Error("Authentication token is missing");
+    throw new Error(
+      "Authentication token is missing"
+    );
   }
 
   const response = await axios.get(

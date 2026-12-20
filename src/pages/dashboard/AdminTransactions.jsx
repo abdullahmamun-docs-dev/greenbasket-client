@@ -6,6 +6,11 @@ import {
   Search,
   ShoppingBag,
   Wallet,
+  X,
+  UserRound,
+  CalendarDays,
+  Package,
+  CircleDollarSign,
 } from "lucide-react";
 import {
   useMemo,
@@ -24,6 +29,9 @@ function AdminTransactions() {
 
   const [statusFilter, setStatusFilter] =
     useState("all");
+
+  const [selectedTransaction, setSelectedTransaction] =
+    useState(null);
 
   const {
     data,
@@ -87,7 +95,7 @@ function AdminTransactions() {
           const matchesStatus =
             statusFilter === "all" ||
             transaction.paymentStatus ===
-            statusFilter;
+              statusFilter;
 
           return (
             matchesSearch &&
@@ -116,7 +124,13 @@ function AdminTransactions() {
   const formatDate = (date) => {
     if (!date) return "N/A";
 
-    return new Date(date).toLocaleString(
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "N/A";
+    }
+
+    return parsedDate.toLocaleString(
       "en-BD",
       {
         dateStyle: "medium",
@@ -137,6 +151,22 @@ function AdminTransactions() {
     }
 
     return method || "Unknown";
+  };
+
+  const getStatusLabel = (status) => {
+    if (!status) return "Unknown";
+
+    return status
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, (letter) =>
+        letter.toUpperCase()
+      );
+  };
+
+  const getOrderIdLabel = (orderId) => {
+    if (!orderId) return "N/A";
+
+    return `#${String(orderId).slice(-8)}`;
   };
 
   return (
@@ -413,9 +443,8 @@ function AdminTransactions() {
 
                     <td>
                       <span className="admin-order-id">
-                        #
-                        {transaction.orderId.slice(
-                          -8
+                        {getOrderIdLabel(
+                          transaction.orderId
                         )}
                       </span>
                     </td>
@@ -460,10 +489,15 @@ function AdminTransactions() {
 
                     <td>
                       <span
-                        className={`admin-payment-status ${transaction.paymentStatus}`}
+                        className={`admin-payment-status ${
+                          transaction.paymentStatus ||
+                          "unknown"
+                        }`}
                       >
                         {
-                          transaction.paymentStatus
+                          getStatusLabel(
+                            transaction.paymentStatus
+                          )
                         }
                       </span>
                     </td>
@@ -472,7 +506,7 @@ function AdminTransactions() {
                       <span className="admin-transaction-date">
                         {formatDate(
                           transaction.paidAt ||
-                          transaction.createdAt
+                            transaction.createdAt
                         )}
                       </span>
                     </td>
@@ -481,11 +515,10 @@ function AdminTransactions() {
                       <button
                         type="button"
                         className="admin-transaction-view-button"
-                        title="View order"
+                        title="View transaction"
                         onClick={() =>
-                          window.open(
-                            `/dashboard/orders/${transaction.orderId}`,
-                            "_self"
+                          setSelectedTransaction(
+                            transaction
                           )
                         }
                       >
@@ -519,6 +552,290 @@ function AdminTransactions() {
         </strong>{" "}
         transactions
       </div>
+
+      {/* =========================================
+          TRANSACTION DETAILS MODAL
+      ========================================= */}
+
+      {selectedTransaction && (
+        <div
+          className="admin-transaction-modal-overlay"
+          onMouseDown={(event) => {
+            if (
+              event.target ===
+              event.currentTarget
+            ) {
+              setSelectedTransaction(null);
+            }
+          }}
+        >
+          <div className="admin-transaction-modal">
+            <div className="admin-transaction-modal-header">
+              <div>
+                <span className="dashboard-eyebrow">
+                  TRANSACTION DETAILS
+                </span>
+
+                <h2>
+                  Payment Information
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                className="admin-transaction-modal-close"
+                onClick={() =>
+                  setSelectedTransaction(
+                    null
+                  )
+                }
+                aria-label="Close transaction details"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="admin-transaction-modal-body">
+              {/* PAYMENT SUMMARY */}
+
+              <div className="admin-transaction-detail-highlight">
+                <div className="admin-transaction-detail-highlight-icon">
+                  <CircleDollarSign
+                    size={24}
+                  />
+                </div>
+
+                <div>
+                  <span>
+                    Transaction Amount
+                  </span>
+
+                  <strong>
+                    {formatAmount(
+                      selectedTransaction.amount
+                    )}
+                  </strong>
+                </div>
+
+                <span
+                  className={`admin-payment-status ${
+                    selectedTransaction.paymentStatus ||
+                    "unknown"
+                  }`}
+                >
+                  {getStatusLabel(
+                    selectedTransaction.paymentStatus
+                  )}
+                </span>
+              </div>
+
+              {/* TRANSACTION */}
+
+              <div className="admin-transaction-detail-section">
+                <div className="admin-transaction-detail-section-title">
+                  <CreditCard
+                    size={18}
+                  />
+
+                  <h3>
+                    Transaction
+                  </h3>
+                </div>
+
+                <div className="admin-transaction-detail-grid">
+                  <div>
+                    <span>
+                      Transaction ID
+                    </span>
+
+                    <strong>
+                      {
+                        selectedTransaction
+                          .transactionId ||
+                        "Pending"
+                      }
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>
+                      Order ID
+                    </span>
+
+                    <strong>
+                      {getOrderIdLabel(
+                        selectedTransaction.orderId
+                      )}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>
+                      Payment Method
+                    </span>
+
+                    <strong>
+                      {getPaymentMethodLabel(
+                        selectedTransaction.paymentMethod
+                      )}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>
+                      Payment Status
+                    </span>
+
+                    <strong>
+                      {getStatusLabel(
+                        selectedTransaction.paymentStatus
+                      )}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* CUSTOMER */}
+
+              <div className="admin-transaction-detail-section">
+                <div className="admin-transaction-detail-section-title">
+                  <UserRound
+                    size={18}
+                  />
+
+                  <h3>
+                    Customer
+                  </h3>
+                </div>
+
+                <div className="admin-transaction-detail-grid">
+                  <div>
+                    <span>
+                      Name
+                    </span>
+
+                    <strong>
+                      {
+                        selectedTransaction
+                          .customer
+                          ?.name ||
+                        "N/A"
+                      }
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>
+                      Email
+                    </span>
+
+                    <strong>
+                      {
+                        selectedTransaction
+                          .customer
+                          ?.email ||
+                        "N/A"
+                      }
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* DATES */}
+
+              <div className="admin-transaction-detail-section">
+                <div className="admin-transaction-detail-section-title">
+                  <CalendarDays
+                    size={18}
+                  />
+
+                  <h3>
+                    Payment Timeline
+                  </h3>
+                </div>
+
+                <div className="admin-transaction-detail-grid">
+                  <div>
+                    <span>
+                      Created
+                    </span>
+
+                    <strong>
+                      {formatDate(
+                        selectedTransaction.createdAt
+                      )}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>
+                      Paid At
+                    </span>
+
+                    <strong>
+                      {formatDate(
+                        selectedTransaction.paidAt
+                      )}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* ORDER */}
+
+              <div className="admin-transaction-detail-section">
+                <div className="admin-transaction-detail-section-title">
+                  <Package size={18} />
+
+                  <h3>
+                    Order
+                  </h3>
+                </div>
+
+                <div className="admin-transaction-detail-grid">
+                  <div>
+                    <span>
+                      Order ID
+                    </span>
+
+                    <strong>
+                      {getOrderIdLabel(
+                        selectedTransaction.orderId
+                      )}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>
+                      Order Status
+                    </span>
+
+                    <strong>
+                      {getStatusLabel(
+                        selectedTransaction.orderStatus
+                      )}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="admin-transaction-modal-footer">
+              <button
+                type="button"
+                className="dashboard-secondary-button"
+                onClick={() =>
+                  setSelectedTransaction(
+                    null
+                  )
+                }
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

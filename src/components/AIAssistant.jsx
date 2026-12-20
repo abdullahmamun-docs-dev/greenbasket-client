@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import {
@@ -9,6 +10,7 @@ import {
     Salad,
     RefreshCw,
     Package,
+    RotateCcw,
 } from "lucide-react";
 import { sendAIMessage } from "../services/aiService";
 
@@ -39,16 +41,16 @@ const quickPrompts = [
     },
 ];
 
+const initialMessage = {
+    role: "assistant",
+    text:
+        "Hi! I'm your GreenBasket Grocery Assistant. I can help you with products, prices, grocery lists, budgets, meal ideas, quantities, and shopping suggestions.",
+};
+
 function AIAssistant() {
     const [isOpen, setIsOpen] = useState(false);
     const [message, setMessage] = useState("");
-    const [messages, setMessages] = useState([
-        {
-            role: "assistant",
-            text:
-                "Hi! I'm your GreenBasket Grocery Assistant. How can I help you today?",
-        },
-    ]);
+    const [messages, setMessages] = useState([initialMessage]);
     const [isLoading, setIsLoading] = useState(false);
 
     const handleSendMessage = async (event) => {
@@ -60,19 +62,42 @@ function AIAssistant() {
             return;
         }
 
+        /*
+         * Keep a copy of the current conversation before adding
+         * the new user message.
+         *
+         * This history will be sent to the backend so the AI
+         * can understand follow-up questions such as:
+         *
+         * "300 takar modde bazar dao"
+         * "baki taka dia ki kinte parbo?"
+         * "ager list theke tomato bad dao"
+         */
+        const conversationHistory = messages
+            .slice(-12)
+            .map((item) => ({
+                role: item.role,
+                content: item.text,
+            }));
+
+        const userMessage = {
+            role: "user",
+            text: trimmedMessage,
+        };
+
         setMessages((currentMessages) => [
             ...currentMessages,
-            {
-                role: "user",
-                text: trimmedMessage,
-            },
+            userMessage,
         ]);
 
         setMessage("");
         setIsLoading(true);
 
         try {
-            const data = await sendAIMessage(trimmedMessage);
+            const data = await sendAIMessage(
+                trimmedMessage,
+                conversationHistory
+            );
 
             setMessages((currentMessages) => [
                 ...currentMessages,
@@ -101,7 +126,20 @@ function AIAssistant() {
     };
 
     const handleQuickPrompt = (prompt) => {
+        if (isLoading) {
+            return;
+        }
+
         setMessage(prompt);
+    };
+
+    const handleClearConversation = () => {
+        if (isLoading) {
+            return;
+        }
+
+        setMessages([initialMessage]);
+        setMessage("");
     };
 
     return (
@@ -133,14 +171,28 @@ function AIAssistant() {
                             </div>
                         </div>
 
-                        <button
-                            type="button"
-                            className="ai-assistant-close"
-                            onClick={() => setIsOpen(false)}
-                            aria-label="Close GreenBasket AI Assistant"
-                        >
-                            <X size={20} />
-                        </button>
+                        <div className="ai-assistant-header-actions">
+                            <button
+                                type="button"
+                                className="ai-assistant-action ai-assistant-reset"
+                                onClick={handleClearConversation}
+                                disabled={isLoading}
+                                aria-label="Start a new conversation"
+                                title="New conversation"
+                            >
+                                <RotateCcw size={17} />
+                            </button>
+
+                            <button
+                                type="button"
+                                className="ai-assistant-action ai-assistant-close"
+                                onClick={() => setIsOpen(false)}
+                                aria-label="Close GreenBasket AI Assistant"
+                                title="Close assistant"
+                            >
+                                <X size={19} />
+                            </button>
+                        </div>
                     </div>
 
                     {/* Quick Prompts */}
@@ -155,6 +207,7 @@ function AIAssistant() {
                                     onClick={() =>
                                         handleQuickPrompt(prompt.message)
                                     }
+                                    disabled={isLoading}
                                 >
                                     <Icon size={14} />
                                     <span>{prompt.label}</span>
@@ -178,7 +231,9 @@ function AIAssistant() {
 
                                 <div className="ai-message-bubble">
                                     {item.role === "assistant" ? (
-                                        <ReactMarkdown>{item.text}</ReactMarkdown>
+                                        <ReactMarkdown>
+                                            {item.text}
+                                        </ReactMarkdown>
                                     ) : (
                                         item.text
                                     )}
@@ -211,15 +266,32 @@ function AIAssistant() {
                             onChange={(event) =>
                                 setMessage(event.target.value)
                             }
+                            onKeyDown={(event) => {
+                                if (
+                                    event.key === "Enter" &&
+                                    !event.shiftKey
+                                ) {
+                                    event.preventDefault();
+
+                                    if (
+                                        message.trim() &&
+                                        !isLoading
+                                    ) {
+                                        event.currentTarget.form?.requestSubmit();
+                                    }
+                                }
+                            }}
                             placeholder="Ask about products, prices, groceries..."
                             disabled={isLoading}
                             rows={2}
+                            maxLength={1000}
                         />
 
                         <button
                             type="submit"
                             disabled={!message.trim() || isLoading}
                             aria-label="Send message"
+                            title="Send message"
                         >
                             <Send size={18} />
                         </button>

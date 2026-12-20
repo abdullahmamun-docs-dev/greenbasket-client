@@ -211,12 +211,24 @@ function Checkout() {
       return;
     }
 
+    // =======================================
+    // ORDER DATA
+    // =======================================
+
     const orderData = {
       items: cartItems.map(
         (item) => ({
+          // Product identity
           productId:
             item._id,
 
+          // Product image
+          image:
+            item.image ||
+            item.imageUrl ||
+            null,
+
+          // Store information
           storeId:
             item.storeId,
 
@@ -224,7 +236,9 @@ function Checkout() {
             item.storeName ||
             "GreenBasket Store",
 
-          name: item.name,
+          // Product information
+          name:
+            item.name,
 
           quantity:
             Number(

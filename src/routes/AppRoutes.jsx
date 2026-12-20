@@ -29,6 +29,8 @@ import AdminUsers from "../pages/dashboard/AdminUsers";
 import AdminStores from "../pages/dashboard/AdminStores";
 import AdminCategories from "../pages/dashboard/AdminCategories";
 import AdminTransactions from "../pages/dashboard/AdminTransactions";
+import ManagerOrderDetails from "../pages/dashboard/ManagerOrderDetails";
+
 
 function AppRoutes() {
   return (
@@ -123,6 +125,10 @@ function AppRoutes() {
           <Route
             path="/dashboard/admin/categories"
             element={<AdminCategories />}
+          />
+          <Route
+            path="/dashboard/manager/orders/:orderId"
+            element={<ManagerOrderDetails />}
           />
         </Route>
       </Route>

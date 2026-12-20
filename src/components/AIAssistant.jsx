@@ -1,6 +1,43 @@
 import { useState } from "react";
-import { Bot, Send, X, Sparkles } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import {
+    Bot,
+    Send,
+    X,
+    Sparkles,
+    ShoppingCart,
+    Salad,
+    RefreshCw,
+    Package,
+} from "lucide-react";
 import { sendAIMessage } from "../services/aiService";
+
+const quickPrompts = [
+    {
+        label: "Weekly Grocery List",
+        icon: ShoppingCart,
+        message:
+            "Create a simple weekly grocery list for a family of 2.",
+    },
+    {
+        label: "Healthy Meal Ideas",
+        icon: Salad,
+        message:
+            "Suggest 3 healthy and affordable meals with grocery ingredients.",
+    },
+    {
+        label: "Product Alternatives",
+        icon: RefreshCw,
+        message:
+            "Suggest affordable alternatives for common grocery products.",
+    },
+    {
+        label: "Quantity Guide",
+        icon: Package,
+        message:
+            "Help me calculate grocery quantities and units for a family of 2.",
+    },
+];
 
 function AIAssistant() {
     const [isOpen, setIsOpen] = useState(false);
@@ -8,7 +45,8 @@ function AIAssistant() {
     const [messages, setMessages] = useState([
         {
             role: "assistant",
-            text: "Hi! I'm your GreenBasket Grocery Assistant. How can I help you today?",
+            text:
+                "Hi! I'm your GreenBasket Grocery Assistant. How can I help you today?",
         },
     ]);
     const [isLoading, setIsLoading] = useState(false);
@@ -62,6 +100,10 @@ function AIAssistant() {
         }
     };
 
+    const handleQuickPrompt = (prompt) => {
+        setMessage(prompt);
+    };
+
     return (
         <>
             {!isOpen && (
@@ -78,6 +120,7 @@ function AIAssistant() {
 
             {isOpen && (
                 <div className="ai-assistant">
+                    {/* Header */}
                     <div className="ai-assistant-header">
                         <div className="ai-assistant-title">
                             <div className="ai-assistant-icon">
@@ -86,7 +129,7 @@ function AIAssistant() {
 
                             <div>
                                 <h3>GreenBasket AI</h3>
-                                <p>Grocery Assistant</p>
+                                <p>Smart Grocery Assistant</p>
                             </div>
                         </div>
 
@@ -94,71 +137,61 @@ function AIAssistant() {
                             type="button"
                             className="ai-assistant-close"
                             onClick={() => setIsOpen(false)}
-                            aria-label="Close AI Assistant"
+                            aria-label="Close GreenBasket AI Assistant"
                         >
                             <X size={20} />
                         </button>
                     </div>
+
+                    {/* Quick Prompts */}
                     <div className="ai-quick-prompts">
-                        <button
-                            type="button"
-                            onClick={() =>
-                                setMessage(
-                                    "Create a simple weekly grocery list for a family of 2."
-                                )
-                            }
-                        >
-                            🛒 Weekly Grocery List
-                        </button>
+                        {quickPrompts.map((prompt) => {
+                            const Icon = prompt.icon;
 
-                        <button
-                            type="button"
-                            onClick={() =>
-                                setMessage(
-                                    "Suggest 3 healthy and affordable meals with grocery ingredients."
-                                )
-                            }
-                        >
-                            🥗 Healthy Meal Ideas
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() =>
-                                setMessage(
-                                    "Suggest affordable alternatives for common grocery products."
-                                )
-                            }
-                        >
-                            🔄 Product Alternatives
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() =>
-                                setMessage(
-                                    "Help me calculate grocery quantities and units for a family of 2."
-                                )
-                            }
-                        >
-                            📦 Quantity Guide
-                        </button>
+                            return (
+                                <button
+                                    key={prompt.label}
+                                    type="button"
+                                    onClick={() =>
+                                        handleQuickPrompt(prompt.message)
+                                    }
+                                >
+                                    <Icon size={14} />
+                                    <span>{prompt.label}</span>
+                                </button>
+                            );
+                        })}
                     </div>
 
+                    {/* Messages */}
                     <div className="ai-assistant-messages">
                         {messages.map((item, index) => (
                             <div
                                 key={`${item.role}-${index}`}
                                 className={`ai-message ${item.role}`}
                             >
+                                {item.role === "assistant" && (
+                                    <div className="ai-message-avatar">
+                                        <Bot size={14} />
+                                    </div>
+                                )}
+
                                 <div className="ai-message-bubble">
-                                    {item.text}
+                                    {item.role === "assistant" ? (
+                                        <ReactMarkdown>{item.text}</ReactMarkdown>
+                                    ) : (
+                                        item.text
+                                    )}
                                 </div>
                             </div>
                         ))}
 
                         {isLoading && (
                             <div className="ai-message assistant">
+                                <div className="ai-message-avatar">
+                                    <Bot size={14} />
+                                </div>
+
                                 <div className="ai-message-bubble ai-loading">
                                     <span></span>
                                     <span></span>
@@ -168,18 +201,19 @@ function AIAssistant() {
                         )}
                     </div>
 
+                    {/* Input */}
                     <form
                         className="ai-assistant-input-area"
                         onSubmit={handleSendMessage}
                     >
-                        <input
-                            type="text"
+                        <textarea
                             value={message}
                             onChange={(event) =>
                                 setMessage(event.target.value)
                             }
-                            placeholder="Ask about groceries..."
+                            placeholder="Ask about products, prices, groceries..."
                             disabled={isLoading}
+                            rows={2}
                         />
 
                         <button

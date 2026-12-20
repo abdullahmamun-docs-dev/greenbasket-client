@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
 import {
   Building2,
   CheckCircle2,
@@ -7,12 +13,18 @@ import {
   Search,
   Store,
   UserCheck,
+  UserPlus,
   UserX,
+  X,
 } from "lucide-react";
+
 import { toast } from "sonner";
 
 import { useAuth } from "../../hooks/useAuth";
+
 import {
+  assignStoreManager,
+  getAdminManagers,
   getAdminStores,
   updateStoreStatus,
 } from "../../services/adminService";
@@ -21,12 +33,34 @@ function AdminStores() {
   const { token } = useAuth();
 
   const [stores, setStores] = useState([]);
+  const [managers, setManagers] = useState([]);
+
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [updatingStoreId, setUpdatingStoreId] = useState(null);
+
+  const [updatingStoreId, setUpdatingStoreId] =
+    useState(null);
+
+  const [assigningStoreId, setAssigningStoreId] =
+    useState(null);
+
+  const [selectedManagerId, setSelectedManagerId] =
+    useState("");
+
+  const [managerModalStore, setManagerModalStore] =
+    useState(null);
+
+  const [loadingManagers, setLoadingManagers] =
+    useState(false);
+
   const [error, setError] = useState("");
+
+  // =========================================
+  // LOAD STORES
+  // =========================================
 
   const loadStores = useCallback(
     async (showRefresh = false) => {
@@ -39,7 +73,8 @@ function AdminStores() {
 
         setError("");
 
-        const data = await getAdminStores(token);
+        const data =
+          await getAdminStores(token);
 
         setStores(data.stores || []);
       } catch (err) {
@@ -61,20 +96,61 @@ function AdminStores() {
     [token]
   );
 
+  // =========================================
+  // LOAD MANAGERS
+  // =========================================
+
+  const loadManagers = useCallback(async () => {
+    try {
+      setLoadingManagers(true);
+
+      const data =
+        await getAdminManagers(token);
+
+      setManagers(data.managers || []);
+    } catch (err) {
+      console.error(
+        "Failed to load managers:",
+        err
+      );
+
+      toast.error(
+        err.response?.data?.message ||
+          "Failed to load store managers"
+      );
+    } finally {
+      setLoadingManagers(false);
+    }
+  }, [token]);
+
+  // =========================================
+  // INITIAL LOAD
+  // =========================================
+
   useEffect(() => {
     if (!token) return;
 
-    const loadInitialStores = async () => {
+    const loadInitialData = async () => {
       try {
         setLoading(true);
         setError("");
 
-        const data = await getAdminStores(token);
+        const [storeData, managerData] =
+          await Promise.all([
+            getAdminStores(token),
+            getAdminManagers(token),
+          ]);
 
-        setStores(data.stores || []);
+        setStores(
+          storeData.stores || []
+        );
+
+        setManagers(
+          managerData.managers || []
+        );
       } catch (err) {
         console.error(
-          "Failed to load admin stores:",
+          "Failed to load admin stores data:",
           err
         );
 
@@ -87,8 +163,12 @@ function AdminStores() {
       }
     };
 
-    loadInitialStores();
+    loadInitialData();
   }, [token]);
+
+  // =========================================
+  // STORE STATUS
+  // =========================================
 
   const handleStatusChange = async (
     storeId,
@@ -141,6 +221,98 @@ function AdminStores() {
     }
   };
 
+  // =========================================
+  // OPEN MANAGER MODAL
+  // =========================================
+
+  const openManagerModal = async (store) => {
+    setManagerModalStore(store);
+
+    setSelectedManagerId(
+      store.manager?._id
+        ? String(store.manager._id)
+        : ""
+    );
+
+    if (managers.length === 0) {
+      await loadManagers();
+    }
+  };
+
+  // =========================================
+  // CLOSE MANAGER MODAL
+  // =========================================
+
+  const closeManagerModal = () => {
+    if (assigningStoreId) return;
+
+    setManagerModalStore(null);
+    setSelectedManagerId("");
+  };
+
+  // =========================================
+  // ASSIGN MANAGER
+  // =========================================
+
+  const handleAssignManager = async () => {
+    if (!managerModalStore?._id) {
+      return;
+    }
+
+    try {
+      setAssigningStoreId(
+        managerModalStore._id
+      );
+
+      const response =
+        await assignStoreManager(
+          managerModalStore._id,
+          selectedManagerId || null,
+          token
+        );
+
+      const assignedManager =
+        response.manager || null;
+
+      setStores((currentStores) =>
+        currentStores.map((store) =>
+          store._id ===
+          managerModalStore._id
+            ? {
+                ...store,
+                manager:
+                  assignedManager,
+              }
+            : store
+        )
+      );
+
+      toast.success(
+        assignedManager
+          ? "Store manager assigned successfully"
+          : "Store manager removed successfully"
+      );
+
+      closeManagerModal();
+    } catch (err) {
+      console.error(
+        "Failed to assign store manager:",
+        err
+      );
+
+      toast.error(
+        err.response?.data?.message ||
+          "Failed to update store manager"
+      );
+    } finally {
+      setAssigningStoreId(null);
+    }
+  };
+
+  // =========================================
+  // FILTER STORES
+  // =========================================
+
   const filteredStores = useMemo(() => {
     const search = searchTerm
       .trim()
@@ -185,6 +357,10 @@ function AdminStores() {
     statusFilter,
   ]);
 
+  // =========================================
+  // STATS
+  // =========================================
+
   const totalStores = stores.length;
 
   const activeStores = stores.filter(
@@ -207,6 +383,10 @@ function AdminStores() {
         ),
       0
     );
+
+  // =========================================
+  // DATE FORMAT
+  // =========================================
 
   const formatDate = (date) => {
     if (!date) return "—";
@@ -231,6 +411,10 @@ function AdminStores() {
       }
     );
   };
+
+  // =========================================
+  // LOADING
+  // =========================================
 
   if (loading) {
     return (
@@ -261,6 +445,10 @@ function AdminStores() {
 
   return (
     <div className="dashboard-page admin-stores-page">
+      {/* =====================================
+          HEADER
+      ===================================== */}
+
       <div className="dashboard-page-header admin-stores-header">
         <div>
           <span className="admin-page-kicker">
@@ -278,7 +466,9 @@ function AdminStores() {
         <button
           type="button"
           className="admin-refresh-button"
-          onClick={() => loadStores(true)}
+          onClick={() =>
+            loadStores(true)
+          }
           disabled={refreshing}
         >
           <RefreshCw
@@ -295,6 +485,10 @@ function AdminStores() {
             : "Refresh"}
         </button>
       </div>
+
+      {/* =====================================
+          ERROR
+      ===================================== */}
 
       {error && (
         <div className="admin-error-state">
@@ -321,6 +515,10 @@ function AdminStores() {
         </div>
       )}
 
+      {/* =====================================
+          STATS
+      ===================================== */}
+
       <div className="admin-stats-grid admin-store-stats">
         <div className="admin-stat-card">
           <div className="admin-stat-icon">
@@ -329,7 +527,9 @@ function AdminStores() {
 
           <div>
             <span>Total Stores</span>
-            <strong>{totalStores}</strong>
+            <strong>
+              {totalStores}
+            </strong>
           </div>
         </div>
 
@@ -340,7 +540,9 @@ function AdminStores() {
 
           <div>
             <span>Active Stores</span>
-            <strong>{activeStores}</strong>
+            <strong>
+              {activeStores}
+            </strong>
           </div>
         </div>
 
@@ -351,7 +553,9 @@ function AdminStores() {
 
           <div>
             <span>Inactive Stores</span>
-            <strong>{inactiveStores}</strong>
+            <strong>
+              {inactiveStores}
+            </strong>
           </div>
         </div>
 
@@ -362,10 +566,16 @@ function AdminStores() {
 
           <div>
             <span>Total Products</span>
-            <strong>{totalProducts}</strong>
+            <strong>
+              {totalProducts}
+            </strong>
           </div>
         </div>
       </div>
+
+      {/* =====================================
+          SEARCH + FILTER
+      ===================================== */}
 
       <div className="admin-store-toolbar">
         <div className="admin-search-box">
@@ -428,6 +638,10 @@ function AdminStores() {
         </div>
       </div>
 
+      {/* =====================================
+          STORE TABLE
+      ===================================== */}
+
       <div className="admin-store-table-card">
         {filteredStores.length === 0 ? (
           <div className="admin-empty-state">
@@ -486,8 +700,12 @@ function AdminStores() {
 
                     return (
                       <tr
-                        key={store._id}
+                        key={
+                          store._id
+                        }
                       >
+                        {/* STORE */}
+
                         <td>
                           <div className="admin-store-name">
                             <div className="admin-store-avatar">
@@ -498,7 +716,9 @@ function AdminStores() {
 
                             <div>
                               <strong>
-                                {storeName}
+                                {
+                                  storeName
+                                }
                               </strong>
 
                               <span>
@@ -513,12 +733,20 @@ function AdminStores() {
                           </div>
                         </td>
 
+                        {/* MANAGER */}
+
                         <td>
                           <div className="admin-manager-cell">
                             <div className="admin-manager-icon">
-                              <UserCheck
-                                size={16}
-                              />
+                              {store.manager ? (
+                                <UserCheck
+                                  size={16}
+                                />
+                              ) : (
+                                <UserPlus
+                                  size={16}
+                                />
+                              )}
                             </div>
 
                             <div>
@@ -533,9 +761,25 @@ function AdminStores() {
                                   managerEmail
                                 }
                               </span>
+
+                              <button
+                                type="button"
+                                className="admin-manager-action"
+                                onClick={() =>
+                                  openManagerModal(
+                                    store
+                                  )
+                                }
+                              >
+                                {store.manager
+                                  ? "Change Manager"
+                                  : "Assign Manager"}
+                              </button>
                             </div>
                           </div>
                         </td>
+
+                        {/* PRODUCTS */}
 
                         <td>
                           <div className="admin-product-count">
@@ -544,13 +788,13 @@ function AdminStores() {
                             />
 
                             <strong>
-                              {
-                                store.productCount ||
-                                0
-                              }
+                              {store.productCount ||
+                                0}
                             </strong>
                           </div>
                         </td>
+
+                        {/* STATUS */}
 
                         <td>
                           <span
@@ -568,6 +812,8 @@ function AdminStores() {
                           </span>
                         </td>
 
+                        {/* CREATED */}
+
                         <td>
                           <span className="admin-created-date">
                             {formatDate(
@@ -575,6 +821,8 @@ function AdminStores() {
                             )}
                           </span>
                         </td>
+
+                        {/* STORE ACTION */}
 
                         <td>
                           <button
@@ -626,6 +874,10 @@ function AdminStores() {
         )}
       </div>
 
+      {/* =====================================
+          FOOTER
+      ===================================== */}
+
       <div className="admin-store-footer">
         Showing{" "}
         <strong>
@@ -637,6 +889,187 @@ function AdminStores() {
         </strong>{" "}
         stores
       </div>
+
+      {/* =====================================
+          MANAGER MODAL
+      ===================================== */}
+
+      {managerModalStore && (
+        <div
+          className="admin-manager-modal-overlay"
+          onMouseDown={(event) => {
+            if (
+              event.target ===
+              event.currentTarget
+            ) {
+              closeManagerModal();
+            }
+          }}
+        >
+          <div className="admin-manager-modal">
+            <div className="admin-manager-modal-header">
+              <div>
+                <span className="admin-page-kicker">
+                  STORE MANAGER
+                </span>
+
+                <h2>
+                  {managerModalStore.manager
+                    ? "Change Manager"
+                    : "Assign Manager"}
+                </h2>
+
+                <p>
+                  Choose an active Store Manager
+                  for{" "}
+                  <strong>
+                    {managerModalStore.name ||
+                      managerModalStore.storeName ||
+                      "this store"}
+                  </strong>
+                  .
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className="admin-manager-modal-close"
+                onClick={
+                  closeManagerModal
+                }
+                disabled={
+                  Boolean(
+                    assigningStoreId
+                  )
+                }
+                aria-label="Close manager modal"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="admin-manager-modal-body">
+              <label
+                htmlFor="store-manager-select"
+                className="admin-manager-select-label"
+              >
+                Store Manager
+              </label>
+
+              <select
+                id="store-manager-select"
+                className="admin-manager-select"
+                value={selectedManagerId}
+                onChange={(event) =>
+                  setSelectedManagerId(
+                    event.target.value
+                  )
+                }
+                disabled={
+                  loadingManagers ||
+                  Boolean(
+                    assigningStoreId
+                  )
+                }
+              >
+                <option value="">
+                  {loadingManagers
+                    ? "Loading managers..."
+                    : "Select a Store Manager"}
+                </option>
+
+                {managers.map(
+                  (manager) => (
+                    <option
+                      key={manager._id}
+                      value={
+                        manager._id
+                      }
+                    >
+                      {manager.name ||
+                        "Store Manager"}{" "}
+                      —{" "}
+                      {manager.email ||
+                        "No email"}
+                    </option>
+                  )
+                )}
+              </select>
+
+              {managers.length ===
+                0 &&
+                !loadingManagers && (
+                  <div className="admin-manager-empty">
+                    <UserX size={18} />
+
+                    <span>
+                      No active Store Manager
+                      is available.
+                    </span>
+                  </div>
+                )}
+
+              <p className="admin-manager-select-help">
+                Only active users with the
+                <strong>
+                  {" "}
+                  Store Manager
+                </strong>{" "}
+                role can be assigned.
+              </p>
+            </div>
+
+            <div className="admin-manager-modal-footer">
+              <button
+                type="button"
+                className="admin-manager-cancel-button"
+                onClick={
+                  closeManagerModal
+                }
+                disabled={
+                  Boolean(
+                    assigningStoreId
+                  )
+                }
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className="admin-manager-save-button"
+                onClick={
+                  handleAssignManager
+                }
+                disabled={
+                  loadingManagers ||
+                  Boolean(
+                    assigningStoreId
+                  ) ||
+                  managers.length === 0
+                }
+              >
+                {assigningStoreId ? (
+                  <>
+                    <RefreshCw
+                      size={16}
+                      className="admin-spin"
+                    />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <UserCheck
+                      size={16}
+                    />
+                    Save Manager
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

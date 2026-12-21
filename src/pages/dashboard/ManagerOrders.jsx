@@ -60,7 +60,7 @@ function ManagerOrders() {
 
       toast.error(
         error.response?.data?.message ||
-          "Failed to load manager orders."
+        "Failed to load manager orders."
       );
 
       setOrders([]);
@@ -104,7 +104,7 @@ function ManagerOrders() {
 
         toast.error(
           error.response?.data?.message ||
-            "Failed to load manager orders."
+          "Failed to load manager orders."
         );
 
         setOrders([]);
@@ -199,7 +199,9 @@ function ManagerOrders() {
   };
 
   const getPaymentInfo = (paymentStatus) => {
-    if (paymentStatus === "paid") {
+    if (
+      String(paymentStatus || "").toLowerCase() === "paid"
+    ) {
       return {
         label: "Paid",
         className: "paid",
@@ -256,7 +258,7 @@ function ManagerOrders() {
 
       toast.error(
         error.response?.data?.message ||
-          "Failed to update order status."
+        "Failed to update order status."
       );
     } finally {
       setUpdatingOrderId(null);
@@ -371,10 +373,10 @@ function ManagerOrders() {
         {["Delivered", "cancelled", "cancel"].includes(
           order.status
         ) && (
-          <span className="manager-order-no-action">
-            No action
-          </span>
-        )}
+            <span className="manager-order-no-action">
+              No action
+            </span>
+          )}
       </>
     );
   };
@@ -404,11 +406,15 @@ function ManagerOrders() {
         statusFilter === "all" ||
         order.status === statusFilter;
 
+      const normalizedPaymentStatus = String(
+        order.paymentStatus || ""
+      ).toLowerCase();
+
       const matchesPayment =
         paymentFilter === "all" ||
         (paymentFilter === "paid"
-          ? order.paymentStatus === "paid"
-          : order.paymentStatus !== "paid");
+          ? normalizedPaymentStatus === "paid"
+          : normalizedPaymentStatus !== "paid");
 
       return (
         matchesSearch &&

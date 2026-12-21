@@ -71,7 +71,7 @@ function ManagerOrderDetails() {
 
         toast.error(
           error.response?.data?.message ||
-            "Failed to load order details."
+          "Failed to load order details."
         );
       } finally {
         if (!cancelled) {
@@ -315,7 +315,7 @@ function ManagerOrderDetails() {
       : "Cash on Delivery";
 
   const paymentStatus =
-    order.paymentStatus === "paid"
+    String(order.paymentStatus || "").toLowerCase() === "paid"
       ? "Paid"
       : "Unpaid";
 
@@ -477,8 +477,8 @@ function ManagerOrderDetails() {
 
                 const unitPrice = Number(
                   item.price ??
-                    item.discountedPrice ??
-                    0
+                  item.discountedPrice ??
+                  0
                 );
 
                 const itemTotal =
@@ -556,7 +556,7 @@ function ManagerOrderDetails() {
             </div>
 
             {order.status === "cancelled" ||
-            order.status === "cancel" ? (
+              order.status === "cancel" ? (
 
               <div className="manager-order-cancelled-state">
                 <div>
@@ -609,8 +609,8 @@ function ManagerOrderDetails() {
 
                       {index <
                         deliverySteps.length - 1 && (
-                        <div className="manager-order-timeline-line" />
-                      )}
+                          <div className="manager-order-timeline-line" />
+                        )}
 
                     </div>
                   );
@@ -708,11 +708,10 @@ function ManagerOrderDetails() {
                 <span>Payment Status</span>
 
                 <strong
-                  className={`manager-order-payment-badge ${
-                    paymentStatus === "Paid"
+                  className={`manager-order-payment-badge ${paymentStatus === "Paid"
                       ? "paid"
                       : "unpaid"
-                  }`}
+                    }`}
                 >
                   <span />
                   {paymentStatus}

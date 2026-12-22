@@ -12,6 +12,7 @@ import {
 
 import {
   Link,
+  useNavigate,
   useSearchParams,
 } from "react-router-dom";
 
@@ -24,6 +25,7 @@ import { verifyStripePayment } from "../services/paymentService";
 function PaymentSuccess() {
   const [searchParams] =
     useSearchParams();
+  const navigate = useNavigate();
 
   const sessionId =
     searchParams.get(
@@ -82,7 +84,7 @@ function PaymentSuccess() {
 
             setTransactionId(
               response.transactionId ||
-                ""
+              ""
             );
 
             clearCart();
@@ -94,6 +96,10 @@ function PaymentSuccess() {
             toast.error(
               "Payment could not be verified."
             );
+
+            navigate(
+              `/payment-failed?orderId=${response.orderId || ""}`
+            );
           }
         } catch (error) {
           if (cancelled) {
@@ -103,13 +109,13 @@ function PaymentSuccess() {
           console.error(
             "Payment verification error:",
             error.response?.data ||
-              error
+            error
           );
 
           toast.error(
             error.response?.data
               ?.message ||
-              "Failed to verify your payment."
+            "Failed to verify your payment."
           );
         } finally {
           if (!cancelled) {

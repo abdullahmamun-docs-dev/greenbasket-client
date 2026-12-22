@@ -1,14 +1,23 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import {
+    Link,
+    useLocation,
+    useNavigate,
+    useParams,
+} from "react-router-dom";
 import { ArrowLeft, ShoppingCart, Store, Package } from "lucide-react";
 import { getProductById } from "../services/productService-temp";
 import { useCart } from "../hooks/useCart";
+import { useAuth } from "../hooks/useAuth";
 import { toast } from "sonner";
-
 
 function ProductDetails() {
     const { id } = useParams();
     const { addToCart } = useCart();
+    const { user } = useAuth();
+
+    const navigate = useNavigate();
+    const location = useLocation();
 
     const [product, setProduct] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -164,8 +173,8 @@ function ProductDetails() {
                             <div className="product-info-item">
                                 <div
                                     className={`product-stock-dot ${product.stock > 0
-                                            ? "in-stock"
-                                            : "out-stock"
+                                        ? "in-stock"
+                                        : "out-stock"
                                         }`}
                                 />
 
@@ -189,14 +198,31 @@ function ProductDetails() {
                                     "Fresh and quality grocery product carefully selected for your everyday needs."}
                             </p>
                         </div>
+
                         <button
                             type="button"
                             className="product-details-cart-button"
                             disabled={!product.stock || product.stock <= 0}
                             onClick={() => {
+                                if (!user) {
+                                    toast.error(
+                                        "Please login to add products to your cart."
+                                    );
+
+                                    navigate("/login", {
+                                        state: {
+                                            from: location,
+                                        },
+                                    });
+
+                                    return;
+                                }
+
                                 addToCart(product);
 
-                                toast.success(`${product.name} added to cart`);
+                                toast.success(
+                                    `${product.name} added to cart`
+                                );
                             }}
                         >
                             <ShoppingCart size={19} />
@@ -205,7 +231,6 @@ function ProductDetails() {
                                 ? "Add to Cart"
                                 : "Out of Stock"}
                         </button>
-
                     </div>
                 </div>
             </div>

@@ -49,6 +49,13 @@ function AuthProvider({
 
     setUser(userData);
     setToken(authToken);
+
+    // Notify other contexts that auth state changed
+    window.dispatchEvent(
+      new Event(
+        "greenbasket-auth-change"
+      )
+    );
   };
 
   // =====================================================
@@ -66,6 +73,37 @@ function AuthProvider({
 
     setUser(null);
     setToken(null);
+
+    // Notify other contexts that auth state changed
+    window.dispatchEvent(
+      new Event(
+        "greenbasket-auth-change"
+      )
+    );
+  };
+
+  // =====================================================
+  // UPDATE USER
+  // =====================================================
+
+  const updateUser = (
+    updatedUser
+  ) => {
+    localStorage.setItem(
+      "greenbasket-user",
+      JSON.stringify(
+        updatedUser
+      )
+    );
+
+    setUser(updatedUser);
+
+    // Notify other contexts that user data changed
+    window.dispatchEvent(
+      new Event(
+        "greenbasket-auth-change"
+      )
+    );
   };
 
   const authInfo = {
@@ -73,6 +111,7 @@ function AuthProvider({
     token,
     login,
     logout,
+    updateUser,
 
     isAuthenticated:
       Boolean(

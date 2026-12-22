@@ -1,21 +1,27 @@
-
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+
+import { getProducts } from "../services/productService-temp";
+import { useCart } from "../hooks/useCart";
+import { useWishlist } from "../hooks/useWishlist";
+import { toast } from "sonner";
+
 import {
   Search,
   SlidersHorizontal,
   ShoppingCart,
-} from "lucide-react";
-import { getProducts } from "../services/productService-temp";
-import { useCart } from "../hooks/useCart";
-import { toast } from "sonner";
-import {
-  
+  Heart,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+
 function Shop() {
   const { addToCart } = useCart();
+
+  const {
+    toggleWishlist,
+    isInWishlist,
+  } = useWishlist();
 
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -49,12 +55,6 @@ function Shop() {
     loadProducts();
   }, []);
 
-  // ================= RESET PAGE =================
-  // useEffect(() => {
-  //   setCurrentPage(1);
-  // }, [searchTerm, selectedCategory, sortOption]);
-
-
   // ================= SEARCH + CATEGORY FILTER =================
   const filteredProducts = products.filter((product) => {
     const search = searchTerm.trim().toLowerCase();
@@ -68,14 +68,13 @@ function Shop() {
     const matchesCategory =
       selectedCategory === "All Products" ||
       product.category?.toLowerCase() ===
-      selectedCategory.toLowerCase();
+        selectedCategory.toLowerCase();
 
     return matchesSearch && matchesCategory;
   });
 
   // ================= SORT PRODUCTS =================
   const sortedProducts = [...filteredProducts].sort((a, b) => {
-    // Price: Low to High
     if (sortOption === "price-low") {
       return (
         (a.discountedPrice ?? a.price) -
@@ -83,7 +82,6 @@ function Shop() {
       );
     }
 
-    // Price: High to Low
     if (sortOption === "price-high") {
       return (
         (b.discountedPrice ?? b.price) -
@@ -91,26 +89,24 @@ function Shop() {
       );
     }
 
-    // Highest Discount
     if (sortOption === "discount") {
       const discountA =
         a.price > 0
           ? ((a.price - (a.discountedPrice ?? a.price)) /
-            a.price) *
-          100
+              a.price) *
+            100
           : 0;
 
       const discountB =
         b.price > 0
           ? ((b.price - (b.discountedPrice ?? b.price)) /
-            b.price) *
-          100
+              b.price) *
+            100
           : 0;
 
       return discountB - discountA;
     }
 
-    // Latest
     return (
       new Date(b.createdAt || 0) -
       new Date(a.createdAt || 0)
@@ -135,6 +131,19 @@ function Shop() {
     addToCart(product);
 
     toast.success(`${product.name} added to cart`);
+  };
+
+  // ================= WISHLIST =================
+  const handleWishlist = (product) => {
+    const alreadyAdded = isInWishlist(product._id);
+
+    toggleWishlist(product);
+
+    if (alreadyAdded) {
+      toast.info(`${product.name} removed from wishlist`);
+    } else {
+      toast.success(`${product.name} added to wishlist`);
+    }
   };
 
   return (
@@ -190,10 +199,11 @@ function Shop() {
           <div className="shop-category-filter">
             <button
               type="button"
-              className={`category-filter ${selectedCategory === "All Products"
-                ? "active"
-                : ""
-                }`}
+              className={`category-filter ${
+                selectedCategory === "All Products"
+                  ? "active"
+                  : ""
+              }`}
               onClick={() => {
                 setSelectedCategory("All Products");
                 setCurrentPage(1);
@@ -204,10 +214,11 @@ function Shop() {
 
             <button
               type="button"
-              className={`category-filter ${selectedCategory === "Vegetables"
-                ? "active"
-                : ""
-                }`}
+              className={`category-filter ${
+                selectedCategory === "Vegetables"
+                  ? "active"
+                  : ""
+              }`}
               onClick={() => {
                 setSelectedCategory("Vegetables");
                 setCurrentPage(1);
@@ -218,10 +229,11 @@ function Shop() {
 
             <button
               type="button"
-              className={`category-filter ${selectedCategory === "Fruits"
-                ? "active"
-                : ""
-                }`}
+              className={`category-filter ${
+                selectedCategory === "Fruits"
+                  ? "active"
+                  : ""
+              }`}
               onClick={() => {
                 setSelectedCategory("Fruits");
                 setCurrentPage(1);
@@ -232,54 +244,60 @@ function Shop() {
 
             <button
               type="button"
-              className={`category-filter ${selectedCategory === "Dairy"
-                ? "active"
-                : ""
-                }`}
+              className={`category-filter ${
+                selectedCategory === "Dairy"
+                  ? "active"
+                  : ""
+              }`}
               onClick={() => {
                 setSelectedCategory("Dairy");
                 setCurrentPage(1);
               }}
-
             >
               Dairy
             </button>
 
             <button
               type="button"
-              className={`category-filter ${selectedCategory === "Meat"
-                ? "active"
-                : ""
-                }`}
-              onClick={() =>
-                setSelectedCategory("Meat")
-              }
+              className={`category-filter ${
+                selectedCategory === "Meat"
+                  ? "active"
+                  : ""
+              }`}
+              onClick={() => {
+                setSelectedCategory("Meat");
+                setCurrentPage(1);
+              }}
             >
               Meat
             </button>
 
             <button
               type="button"
-              className={`category-filter ${selectedCategory === "Bakery"
-                ? "active"
-                : ""
-                }`}
-              onClick={() =>
-                setSelectedCategory("Bakery")
-              }
+              className={`category-filter ${
+                selectedCategory === "Bakery"
+                  ? "active"
+                  : ""
+              }`}
+              onClick={() => {
+                setSelectedCategory("Bakery");
+                setCurrentPage(1);
+              }}
             >
               Bakery
             </button>
 
             <button
               type="button"
-              className={`category-filter ${selectedCategory === "Pantry"
-                ? "active"
-                : ""
-                }`}
-              onClick={() =>
-                setSelectedCategory("Pantry")
-              }
+              className={`category-filter ${
+                selectedCategory === "Pantry"
+                  ? "active"
+                  : ""
+              }`}
+              onClick={() => {
+                setSelectedCategory("Pantry");
+                setCurrentPage(1);
+              }}
             >
               Pantry
             </button>
@@ -290,7 +308,7 @@ function Shop() {
             <div>
               <h2 className="shop-products-title">
                 {searchTerm ||
-                  selectedCategory !== "All Products"
+                selectedCategory !== "All Products"
                   ? "Filtered Products"
                   : "All Products"}
               </h2>
@@ -402,124 +420,154 @@ function Shop() {
             {!loading &&
               !error &&
               currentProducts.length > 0 &&
-              currentProducts.map((product) => (
-                <article
-                  key={product._id}
-                  className="product-card"
-                >
-                  {/* Product Image */}
-                  <div className="product-card-image-wrapper">
-                    {product.image ? (
-                      <img
-                        src={product.image}
-                        alt={product.name}
-                        className="product-card-image"
-                      />
-                    ) : (
-                      <div className="product-card-image-placeholder">
-                        🛒
-                      </div>
-                    )}
+              currentProducts.map((product) => {
+                const inWishlist = isInWishlist(product._id);
 
-                    {product.discountedPrice &&
-                      product.discountedPrice <
-                      product.price && (
-                        <span className="product-discount-badge">
-                          {Math.round(
-                            ((product.price -
-                              product.discountedPrice) /
-                              product.price) *
-                            100
-                          )}
-                          % OFF
-                        </span>
+                return (
+                  <article
+                    key={product._id}
+                    className="product-card"
+                  >
+                    {/* Product Image */}
+                    <div className="product-card-image-wrapper">
+                      {product.image ? (
+                        <img
+                          src={product.image}
+                          alt={product.name}
+                          className="product-card-image"
+                        />
+                      ) : (
+                        <div className="product-card-image-placeholder">
+                          🛒
+                        </div>
                       )}
-                  </div>
 
-                  {/* Product Content */}
-                  <div className="product-card-content">
-                    <span className="product-category">
-                      {product.category}
-                    </span>
-
-                    <h3 className="product-name">
-                      {product.name}
-                    </h3>
-
-                    <p className="product-store">
-                      {product.storeName ||
-                        "GreenBasket Store"}
-                    </p>
-
-                    {/* Unit & Availability */}
-                    <div className="product-meta">
-                      <span>
-                        {product.unit || "unit"}
-                      </span>
-
-                      <span
-                        className={
-                          product.stock > 0
-                            ? "product-available"
-                            : "product-out-of-stock"
-                        }
-                      >
-                        {product.stock > 0
-                          ? `${product.stock} available`
-                          : "Out of stock"}
-                      </span>
-                    </div>
-
-                    {/* Price */}
-                    <div className="product-price">
+                      {/* Discount Badge */}
                       {product.discountedPrice &&
                         product.discountedPrice <
-                        product.price ? (
-                        <>
-                          <span className="product-current-price">
-                            ৳{product.discountedPrice}
+                          product.price && (
+                          <span className="product-discount-badge">
+                            {Math.round(
+                              ((product.price -
+                                product.discountedPrice) /
+                                product.price) *
+                                100
+                            )}
+                            % OFF
                           </span>
+                        )}
 
-                          <span className="product-original-price">
-                            ৳{product.price}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="product-current-price">
-                          ৳{product.price}
-                        </span>
-                      )}
+                      {/* Wishlist Button */}
+                      <button
+                        type="button"
+                        className={`product-wishlist-button ${
+                          inWishlist ? "active" : ""
+                        }`}
+                        aria-label={
+                          inWishlist
+                            ? `Remove ${product.name} from wishlist`
+                            : `Add ${product.name} to wishlist`
+                        }
+                        onClick={() =>
+                          handleWishlist(product)
+                        }
+                      >
+                        <Heart
+                          size={19}
+                          fill={
+                            inWishlist
+                              ? "currentColor"
+                              : "none"
+                          }
+                        />
+                      </button>
                     </div>
 
-                    {/* View Details */}
-                    <Link
-                      to={`/shop/${product._id}`}
-                      className="product-details-button"
-                    >
-                      View Details
-                    </Link>
+                    {/* Product Content */}
+                    <div className="product-card-content">
+                      <span className="product-category">
+                        {product.category}
+                      </span>
 
-                    {/* Add to Cart */}
-                    <button
-                      type="button"
-                      className="product-cart-button"
-                      disabled={
-                        !product.stock ||
-                        product.stock <= 0
-                      }
-                      onClick={() =>
-                        handleAddToCart(product)
-                      }
-                    >
-                      <ShoppingCart size={17} />
+                      <h3 className="product-name">
+                        {product.name}
+                      </h3>
 
-                      {product.stock > 0
-                        ? "Add to Cart"
-                        : "Out of Stock"}
-                    </button>
-                  </div>
-                </article>
-              ))}
+                      <p className="product-store">
+                        {product.storeName ||
+                          "GreenBasket Store"}
+                      </p>
+
+                      {/* Unit & Availability */}
+                      <div className="product-meta">
+                        <span>
+                          {product.unit || "unit"}
+                        </span>
+
+                        <span
+                          className={
+                            product.stock > 0
+                              ? "product-available"
+                              : "product-out-of-stock"
+                          }
+                        >
+                          {product.stock > 0
+                            ? `${product.stock} available`
+                            : "Out of stock"}
+                        </span>
+                      </div>
+
+                      {/* Price */}
+                      <div className="product-price">
+                        {product.discountedPrice &&
+                          product.discountedPrice <
+                            product.price ? (
+                          <>
+                            <span className="product-current-price">
+                              ৳{product.discountedPrice}
+                            </span>
+
+                            <span className="product-original-price">
+                              ৳{product.price}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="product-current-price">
+                            ৳{product.price}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* View Details */}
+                      <Link
+                        to={`/shop/${product._id}`}
+                        className="product-details-button"
+                      >
+                        View Details
+                      </Link>
+
+                      {/* Add to Cart */}
+                      <button
+                        type="button"
+                        className="product-cart-button"
+                        disabled={
+                          !product.stock ||
+                          product.stock <= 0
+                        }
+                        onClick={() =>
+                          handleAddToCart(product)
+                        }
+                      >
+                        <ShoppingCart size={17} />
+
+                        {product.stock > 0
+                          ? "Add to Cart"
+                          : "Out of Stock"}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
           </div>
 
           {/* ================= PAGINATION ================= */}
@@ -528,16 +576,16 @@ function Shop() {
             sortedProducts.length > productsPerPage && (
               <div className="shop-pagination">
                 <button
-  type="button"
-  className="pagination-button"
-  disabled={currentPage === 1}
-  onClick={() =>
-    setCurrentPage((page) => page - 1)
-  }
->
-  <ChevronLeft size={16} />
-  Previous
-</button>
+                  type="button"
+                  className="pagination-button"
+                  disabled={currentPage === 1}
+                  onClick={() =>
+                    setCurrentPage((page) => page - 1)
+                  }
+                >
+                  <ChevronLeft size={16} />
+                  Previous
+                </button>
 
                 <div className="pagination-pages">
                   {Array.from(
@@ -547,10 +595,11 @@ function Shop() {
                     <button
                       key={page}
                       type="button"
-                      className={`pagination-page ${currentPage === page
-                        ? "active"
-                        : ""
-                        }`}
+                      className={`pagination-page ${
+                        currentPage === page
+                          ? "active"
+                          : ""
+                      }`}
                       onClick={() =>
                         setCurrentPage(page)
                       }
@@ -560,17 +609,17 @@ function Shop() {
                   ))}
                 </div>
 
-               <button
-  type="button"
-  className="pagination-button"
-  disabled={currentPage === totalPages}
-  onClick={() =>
-    setCurrentPage((page) => page + 1)
-  }
->
-  Next
-  <ChevronRight size={16} />
-</button>
+                <button
+                  type="button"
+                  className="pagination-button"
+                  disabled={currentPage === totalPages}
+                  onClick={() =>
+                    setCurrentPage((page) => page + 1)
+                  }
+                >
+                  Next
+                  <ChevronRight size={16} />
+                </button>
               </div>
             )}
         </div>

@@ -130,3 +130,23 @@ export const getManagerStats = async (
 
   return response.data;
 };
+// =====================================================
+// MARK COD ORDER AS PAID
+// =====================================================
+
+export const markCodOrderAsPaid = async (
+  orderId,
+  token
+) => {
+  const response = await axios.patch(
+    `${API_URL}/orders/manager/${orderId}/payment`,
+    {},
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+
+  return response.data;
+};

@@ -1,3 +1,4 @@
+import { useCallback, useEffect } from "react";
 import { User, Mail, Image, Lock, Users } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -5,19 +6,20 @@ import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 
 const API_URL = import.meta.env.VITE_API_URL;
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
-function Register() {
+const Register = () => {
+  const navigate = useNavigate();
+
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm({
     defaultValues: {
       role: "Normal User",
     },
   });
-
-  const navigate = useNavigate();
 
   const onSubmit = async (data) => {
     try {
@@ -26,236 +28,279 @@ function Register() {
         data
       );
 
-      console.log("Registration response:", response.data);
-
-      toast.success("Registration successful!");
+      toast.success(
+        response.data?.message || "Registration successful!"
+      );
 
       navigate("/login");
     } catch (error) {
       console.error("Registration error:", error);
 
-      const message =
+      toast.error(
         error.response?.data?.message ||
-        "Registration failed. Please try again.";
-
-      toast.error(message);
+          "Registration failed. Please try again."
+      );
     }
   };
 
+  const handleGoogleRegister = useCallback(
+    async (response) => {
+      try {
+        const result = await axios.post(
+          `${API_URL}/auth/google`,
+          {
+            credential: response.credential,
+          }
+        );
+
+        toast.success(
+          result.data?.user?.role === "Customer"
+            ? "Google account created successfully!"
+            : "Google login successful!"
+        );
+
+        navigate("/login");
+      } catch (error) {
+        console.error("Google registration error:", error);
+
+        toast.error(
+          error.response?.data?.message ||
+            "Google registration failed. Please try again."
+        );
+      }
+    },
+    [navigate]
+  );
+
+  useEffect(() => {
+    const scriptId = "google-identity-services";
+
+    const renderGoogleButton = () => {
+      if (!window.google?.accounts?.id) {
+        return;
+      }
+
+      const googleButton = document.getElementById(
+        "google-register-button"
+      );
+
+      if (!googleButton) {
+        return;
+      }
+
+      googleButton.innerHTML = "";
+
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleRegister,
+      });
+
+      window.google.accounts.id.renderButton(
+        googleButton,
+        {
+          type: "standard",
+          theme: "outline",
+          size: "large",
+          text: "continue_with",
+          shape: "rectangular",
+          logo_alignment: "left",
+        }
+      );
+    };
+
+    const existingScript =
+      document.getElementById(scriptId);
+
+    if (!existingScript) {
+      const script = document.createElement("script");
+
+      script.id = scriptId;
+      script.src =
+        "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      script.onload = renderGoogleButton;
+
+      document.body.appendChild(script);
+    } else if (window.google?.accounts?.id) {
+      renderGoogleButton();
+    }
+
+    return () => {
+      const googleButton = document.getElementById(
+        "google-register-button"
+      );
+
+      if (googleButton) {
+        googleButton.innerHTML = "";
+      }
+    };
+  }, [handleGoogleRegister]);
+
   return (
     <div className="auth-page">
-      <div className="container">
-        <div className="auth-layout">
-          <div className="auth-info">
-            <span className="section-eyebrow">
-              WELCOME TO GREENBASKET
-            </span>
+      <div className="auth-card">
+        <div className="auth-header">
+          <h1>Create Account</h1>
+          <p>Join GreenBasket today.</p>
+        </div>
 
-            <h1 className="auth-info-title">
-              Fresh groceries,
-              <span> delivered simply.</span>
-            </h1>
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className="auth-form"
+        >
+          <div className="form-group">
+            <label>Full Name</label>
 
-            <p className="auth-info-description">
-              Create your GreenBasket account and enjoy a simple,
-              convenient way to discover fresh groceries and everyday
-              essentials.
-            </p>
+            <div className="input-wrapper">
+              <User size={18} />
 
-            <div className="auth-benefits">
-              <div className="auth-benefit">
-                <span className="auth-benefit-icon">🥬</span>
+              <input
+                type="text"
+                placeholder="Enter your full name"
+                {...register("name", {
+                  required: "Full name is required",
+                })}
+              />
+            </div>
 
-                <div>
-                  <strong>Fresh Products</strong>
-                  <p>Quality groceries from trusted stores.</p>
-                </div>
-              </div>
+            {errors.name && (
+              <p className="form-error">
+                {errors.name.message}
+              </p>
+            )}
+          </div>
 
-              <div className="auth-benefit">
-                <span className="auth-benefit-icon">🚚</span>
+          <div className="form-group">
+            <label>Email Address</label>
 
-                <div>
-                  <strong>Fast Delivery</strong>
-                  <p>Get your everyday essentials delivered.</p>
-                </div>
-              </div>
+            <div className="input-wrapper">
+              <Mail size={18} />
 
-              <div className="auth-benefit">
-                <span className="auth-benefit-icon">🔒</span>
+              <input
+                type="email"
+                placeholder="Enter your email"
+                {...register("email", {
+                  required: "Email is required",
+                })}
+              />
+            </div>
 
-                <div>
-                  <strong>Secure Shopping</strong>
-                  <p>Your account and orders stay protected.</p>
-                </div>
-              </div>
+            {errors.email && (
+              <p className="form-error">
+                {errors.email.message}
+              </p>
+            )}
+          </div>
+
+          <div className="form-group">
+            <label>Photo URL</label>
+
+            <div className="input-wrapper">
+              <Image size={18} />
+
+              <input
+                type="url"
+                placeholder="https://example.com/photo.jpg"
+                {...register("photoURL")}
+              />
             </div>
           </div>
 
-          <div className="auth-card">
-            <div className="auth-card-header">
-              <div className="auth-card-icon">
-                <User size={24} />
-              </div>
+          <div className="form-group">
+            <label>Password</label>
 
-              <div>
-                <h2>Create Account</h2>
-                <p>Join GreenBasket today.</p>
-              </div>
+            <div className="input-wrapper">
+              <Lock size={18} />
+
+              <input
+                type="password"
+                placeholder="Create a password"
+                {...register("password", {
+                  required: "Password is required",
+                  minLength: {
+                    value: 6,
+                    message:
+                      "Password must be at least 6 characters",
+                  },
+                  validate: (value) => {
+                    if (!/[A-Z]/.test(value)) {
+                      return "Password must contain an uppercase letter";
+                    }
+
+                    if (!/[a-z]/.test(value)) {
+                      return "Password must contain a lowercase letter";
+                    }
+
+                    return true;
+                  },
+                })}
+              />
             </div>
 
-            <form
-              className="auth-form"
-              onSubmit={handleSubmit(onSubmit)}
-            >
-              <div className="form-field">
-                <label htmlFor="name">Full Name</label>
-
-                <div className="input-wrapper">
-                  <User size={18} />
-
-                  <input
-                    id="name"
-                    type="text"
-                    placeholder="Enter your full name"
-                    {...register("name", {
-                      required: "Full name is required",
-                    })}
-                  />
-                </div>
-
-                {errors.name && (
-                  <span className="form-error">
-                    {errors.name.message}
-                  </span>
-                )}
-              </div>
-
-              <div className="form-field">
-                <label htmlFor="email">Email Address</label>
-
-                <div className="input-wrapper">
-                  <Mail size={18} />
-
-                  <input
-                    id="email"
-                    type="email"
-                    placeholder="Enter your email"
-                    {...register("email", {
-                      required: "Email is required",
-                      pattern: {
-                        value:
-                          /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                        message: "Enter a valid email address",
-                      },
-                    })}
-                  />
-                </div>
-
-                {errors.email && (
-                  <span className="form-error">
-                    {errors.email.message}
-                  </span>
-                )}
-              </div>
-
-              <div className="form-field">
-                <label htmlFor="photoURL">Photo URL</label>
-
-                <div className="input-wrapper">
-                  <Image size={18} />
-
-                  <input
-                    id="photoURL"
-                    type="url"
-                    placeholder="https://example.com/photo.jpg"
-                    {...register("photoURL")}
-                  />
-                </div>
-              </div>
-
-              <div className="form-field">
-                <label htmlFor="password">Password</label>
-
-                <div className="input-wrapper">
-                  <Lock size={18} />
-
-                  <input
-                    id="password"
-                    type="password"
-                    placeholder="Create a password"
-                    {...register("password", {
-                      required: "Password is required",
-                      minLength: {
-                        value: 6,
-                        message:
-                          "Password must be at least 6 characters",
-                      },
-                      pattern: {
-                        value: /^(?=.*[a-z])(?=.*[A-Z]).*$/,
-                        message:
-                          "Password must contain uppercase and lowercase letters",
-                      },
-                    })}
-                  />
-                </div>
-
-                {errors.password && (
-                  <span className="form-error">
-                    {errors.password.message}
-                  </span>
-                )}
-              </div>
-
-              <div className="form-field">
-                <label htmlFor="role">Account Type</label>
-
-                <div className="input-wrapper">
-                  <Users size={18} />
-
-                  <select
-                    id="role"
-                    {...register("role", {
-                      required: "Please select an account type",
-                    })}
-                  >
-                    <option value="Normal User">Normal User</option>
-                    <option value="Store Manager">
-                      Store Manager
-                    </option>
-                  </select>
-                </div>
-
-                {errors.role && (
-                  <span className="form-error">
-                    {errors.role.message}
-                  </span>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                className="auth-submit-button"
-              >
-                Create Account
-              </button>
-            </form>
-
-            <div className="auth-divider">
-              <span>Already have an account?</span>
-            </div>
-
-            <Link
-              to="/login"
-              className="auth-secondary-button"
-            >
-              Sign In
-            </Link>
+            {errors.password && (
+              <p className="form-error">
+                {errors.password.message}
+              </p>
+            )}
           </div>
+
+          <div className="form-group">
+            <label>Account Type</label>
+
+            <div className="input-wrapper">
+              <Users size={18} />
+
+              <select {...register("role")}>
+                <option value="Normal User">
+                  Normal User
+                </option>
+
+                <option value="Store Manager">
+                  Store Manager
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="auth-submit-button"
+            disabled={isSubmitting}
+          >
+            {isSubmitting
+              ? "Creating Account..."
+              : "Create Account"}
+          </button>
+        </form>
+
+        <div className="auth-divider">
+          <span>OR</span>
+        </div>
+
+        <div
+          className="google-register-container"
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            width: "100%",
+          }}
+        >
+          <div id="google-register-button"></div>
+        </div>
+
+        <div className="auth-divider">
+          <span>Already have an account?</span>
+        </div>
+
+        <div className="auth-footer">
+          <Link to="/login">Sign In</Link>
         </div>
       </div>
     </div>
   );
-}
+};
+
+
 
 export default Register;

@@ -8,6 +8,8 @@ import {
   ShoppingBag,
   ShieldCheck,
   Truck,
+  Tag,
+  X,
 } from "lucide-react";
 
 import {
@@ -25,6 +27,8 @@ import { createOrder } from "../services/orderService";
 import {
   createStripeCheckoutSession,
 } from "../services/paymentService";
+
+import { validateCoupon } from "../services/couponService";
 
 function Checkout() {
   const {
@@ -50,6 +54,21 @@ function Checkout() {
     setSelectedPaymentMethod,
   ] = useState("cod");
 
+  const [
+    couponCode,
+    setCouponCode,
+  ] = useState("");
+
+  const [
+    appliedCoupon,
+    setAppliedCoupon,
+  ] = useState(null);
+
+  const [
+    isApplyingCoupon,
+    setIsApplyingCoupon,
+  ] = useState(false);
+
   // =========================================
   // PRICE
   // =========================================
@@ -59,14 +78,11 @@ function Checkout() {
       Number(item.price || 0);
 
     const discountedPrice =
-      Number(
-        item.discountedPrice || 0
-      );
+      Number(item.discountedPrice || 0);
 
     if (
       discountedPrice > 0 &&
-      discountedPrice <
-        originalPrice
+      discountedPrice < originalPrice
     ) {
       return discountedPrice;
     }
@@ -83,9 +99,7 @@ function Checkout() {
       (total, item) =>
         total +
         getItemPrice(item) *
-          Number(
-            item.quantity || 0
-          ),
+          Number(item.quantity || 0),
       0
     );
 
@@ -94,14 +108,18 @@ function Checkout() {
       (total, item) =>
         total +
         Number(item.price || 0) *
-          Number(
-            item.quantity || 0
-          ),
+          Number(item.quantity || 0),
       0
     );
 
-  const discount =
+  const productDiscount =
     originalTotal - subtotal;
+
+  const couponDiscount =
+    Number(appliedCoupon?.discount || 0);
+
+  const totalDiscount =
+    productDiscount + couponDiscount;
 
   const deliveryCharge =
     cartItems.length > 0
@@ -109,17 +127,98 @@ function Checkout() {
       : 0;
 
   const total =
-    subtotal + deliveryCharge;
+    Math.max(
+      0,
+      subtotal -
+        couponDiscount +
+        deliveryCharge
+    );
 
   const totalItems =
     cartItems.reduce(
       (total, item) =>
         total +
-        Number(
-          item.quantity || 0
-        ),
+        Number(item.quantity || 0),
       0
     );
+
+  // =========================================
+  // COUPON
+  // =========================================
+
+  const handleApplyCoupon = async () => {
+    const code = couponCode.trim();
+
+    if (!code) {
+      toast.error(
+        "Please enter a coupon code."
+      );
+      return;
+    }
+
+    const authToken =
+      token ||
+      localStorage.getItem(
+        "greenbasket-token"
+      );
+
+    if (!authToken) {
+      toast.error(
+        "Please login before applying a coupon."
+      );
+      return;
+    }
+
+    try {
+      setIsApplyingCoupon(true);
+
+      const response =
+        await validateCoupon(
+          code,
+          subtotal,
+          authToken
+        );
+
+      if (!response?.valid) {
+        throw new Error(
+          response?.message ||
+            "Invalid coupon."
+        );
+      }
+
+      setAppliedCoupon({
+        ...response.coupon,
+      });
+
+      toast.success(
+        `${response.coupon.code} applied successfully.`
+      );
+    } catch (error) {
+      console.error(
+        "Coupon validation error:",
+        error.response?.data || error
+      );
+
+      setAppliedCoupon(null);
+
+      toast.error(
+        error.response?.data?.message ||
+          error.message ||
+          "Failed to apply coupon."
+      );
+    } finally {
+      setIsApplyingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponCode("");
+
+    toast.info(
+      "Coupon removed."
+    );
+  };
 
   // =========================================
   // PLACE ORDER
@@ -218,17 +317,14 @@ function Checkout() {
     const orderData = {
       items: cartItems.map(
         (item) => ({
-          // Product identity
           productId:
             item._id,
 
-          // Product image
           image:
             item.image ||
             item.imageUrl ||
             null,
 
-          // Store information
           storeId:
             item.storeId,
 
@@ -236,7 +332,6 @@ function Checkout() {
             item.storeName ||
             "GreenBasket Store",
 
-          // Product information
           name:
             item.name,
 
@@ -263,7 +358,16 @@ function Checkout() {
 
       subtotal,
 
-      discount,
+      discount:
+        totalDiscount,
+
+      productDiscount,
+
+      couponDiscount,
+
+      couponCode:
+        appliedCoupon?.code ||
+        null,
 
       deliveryCharge,
 
@@ -276,7 +380,8 @@ function Checkout() {
       },
 
       paymentMethod:
-        paymentMethod || "cod",
+        paymentMethod ||
+        "cod",
     };
 
     try {
@@ -356,6 +461,12 @@ function Checkout() {
                 ),
 
               deliveryCharge,
+
+              couponCode:
+                appliedCoupon?.code ||
+                null,
+
+              couponDiscount,
             },
             authToken
           );
@@ -367,11 +478,6 @@ function Checkout() {
             "Stripe checkout URL was not returned."
           );
         }
-
-        // Cart is intentionally
-        // NOT cleared here.
-        // It will be cleared after
-        // successful payment.
 
         window.location.href =
           stripeResponse.checkoutUrl;
@@ -408,9 +514,7 @@ function Checkout() {
     return (
       <div className="checkout-page">
         <div className="container">
-
           <div className="checkout-empty">
-
             <div className="checkout-empty-icon">
               <ShoppingBag size={36} />
             </div>
@@ -439,9 +543,7 @@ function Checkout() {
               <ArrowLeft size={16} />
               Continue Shopping
             </button>
-
           </div>
-
         </div>
       </div>
     );
@@ -469,7 +571,6 @@ function Checkout() {
         {/* HEADER */}
 
         <div className="checkout-header">
-
           <div>
             <span className="section-eyebrow">
               CHECKOUT
@@ -497,7 +598,6 @@ function Checkout() {
                 : "s"}
             </span>
           </div>
-
         </div>
 
         {/* CONTENT */}
@@ -509,7 +609,6 @@ function Checkout() {
           <section className="checkout-form-card">
 
             <div className="checkout-card-header">
-
               <div className="checkout-card-icon">
                 <MapPin size={19} />
               </div>
@@ -524,7 +623,6 @@ function Checkout() {
                   your order?
                 </span>
               </div>
-
             </div>
 
             <form
@@ -536,7 +634,6 @@ function Checkout() {
               {/* NAME */}
 
               <div className="checkout-form-group">
-
                 <label htmlFor="name">
                   Full Name
                 </label>
@@ -551,13 +648,11 @@ function Checkout() {
                   placeholder="Enter your full name"
                   required
                 />
-
               </div>
 
               {/* PHONE */}
 
               <div className="checkout-form-group">
-
                 <label htmlFor="phone">
                   Phone Number
                 </label>
@@ -569,13 +664,11 @@ function Checkout() {
                   placeholder="01XXXXXXXXX"
                   required
                 />
-
               </div>
 
               {/* ADDRESS */}
 
               <div className="checkout-form-group">
-
                 <label htmlFor="address">
                   Delivery Address
                 </label>
@@ -587,7 +680,6 @@ function Checkout() {
                   placeholder="Enter your complete delivery address"
                   required
                 />
-
               </div>
 
               {/* PAYMENT */}
@@ -595,7 +687,6 @@ function Checkout() {
               <div className="checkout-payment-method">
 
                 <div className="checkout-payment-header">
-
                   <div>
                     <h3>
                       Payment Method
@@ -610,7 +701,6 @@ function Checkout() {
                   <CreditCard
                     size={19}
                   />
-
                 </div>
 
                 {/* COD */}
@@ -623,7 +713,6 @@ function Checkout() {
                       : ""
                   }`}
                 >
-
                   <input
                     type="radio"
                     name="paymentMethod"
@@ -632,7 +721,9 @@ function Checkout() {
                       selectedPaymentMethod ===
                       "cod"
                     }
-                    onChange={(event) =>
+                    onChange={(
+                      event
+                    ) =>
                       setSelectedPaymentMethod(
                         event.target
                           .value
@@ -662,7 +753,6 @@ function Checkout() {
                       className="checkout-selected-icon"
                     />
                   )}
-
                 </label>
 
                 {/* STRIPE */}
@@ -675,7 +765,6 @@ function Checkout() {
                       : ""
                   }`}
                 >
-
                   <input
                     type="radio"
                     name="paymentMethod"
@@ -684,7 +773,9 @@ function Checkout() {
                       selectedPaymentMethod ===
                       "stripe"
                     }
-                    onChange={(event) =>
+                    onChange={(
+                      event
+                    ) =>
                       setSelectedPaymentMethod(
                         event.target
                           .value
@@ -716,9 +807,7 @@ function Checkout() {
                       className="checkout-selected-icon"
                     />
                   )}
-
                 </label>
-
               </div>
 
               {/* SUBMIT */}
@@ -739,7 +828,6 @@ function Checkout() {
               </button>
 
               <div className="checkout-secure-note">
-
                 <ShieldCheck
                   size={15}
                 />
@@ -749,11 +837,9 @@ function Checkout() {
                   securely processed and
                   protected.
                 </span>
-
               </div>
 
             </form>
-
           </section>
 
           {/* RIGHT */}
@@ -761,7 +847,6 @@ function Checkout() {
           <aside className="checkout-summary-card">
 
             <div className="checkout-summary-header">
-
               <div className="checkout-summary-icon">
                 <ShoppingBag size={18} />
               </div>
@@ -778,13 +863,11 @@ function Checkout() {
                     : "s"} in your cart
                 </span>
               </div>
-
             </div>
 
             {/* ITEMS */}
 
             <div className="checkout-summary-items">
-
               {cartItems.map(
                 (item) => {
                   const itemPrice =
@@ -805,11 +888,9 @@ function Checkout() {
                         item._id
                       }
                     >
-
                       <div className="checkout-summary-item-info">
 
                         <div className="checkout-summary-item-image">
-
                           {item.image ? (
                             <img
                               src={
@@ -824,11 +905,9 @@ function Checkout() {
                               size={15}
                             />
                           )}
-
                         </div>
 
                         <div>
-
                           <strong>
                             {item.name}
                           </strong>
@@ -839,21 +918,93 @@ function Checkout() {
                               item.quantity
                             }
                           </span>
-
                         </div>
-
                       </div>
 
                       <strong>
                         ৳
                         {itemTotal.toLocaleString()}
                       </strong>
-
                     </div>
                   );
                 }
               )}
+            </div>
 
+            {/* COUPON */}
+
+            <div className="checkout-coupon-section">
+
+              <div className="checkout-coupon-header">
+                <div>
+                  <Tag size={17} />
+                  <strong>
+                    Have a coupon?
+                  </strong>
+                </div>
+              </div>
+
+              {appliedCoupon ? (
+                <div className="checkout-applied-coupon">
+                  <div>
+                    <strong>
+                      {appliedCoupon.code}
+                    </strong>
+
+                    <span>
+                      ৳
+                      {couponDiscount.toLocaleString()}{" "}
+                      discount applied
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={
+                      handleRemoveCoupon
+                    }
+                    aria-label="Remove coupon"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              ) : (
+                <div className="checkout-coupon-input-row">
+                  <input
+                    type="text"
+                    value={
+                      couponCode
+                    }
+                    onChange={(
+                      event
+                    ) =>
+                      setCouponCode(
+                        event.target
+                          .value
+                          .toUpperCase()
+                      )
+                    }
+                    placeholder="Enter coupon code"
+                    disabled={
+                      isApplyingCoupon
+                    }
+                  />
+
+                  <button
+                    type="button"
+                    onClick={
+                      handleApplyCoupon
+                    }
+                    disabled={
+                      isApplyingCoupon
+                    }
+                  >
+                    {isApplyingCoupon
+                      ? "Applying..."
+                      : "Apply"}
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* TOTALS */}
@@ -861,7 +1012,6 @@ function Checkout() {
             <div className="checkout-summary-divider" />
 
             <div className="checkout-summary-row">
-
               <span>
                 Subtotal
               </span>
@@ -870,24 +1020,35 @@ function Checkout() {
                 ৳
                 {subtotal.toLocaleString()}
               </strong>
-
             </div>
 
+            {productDiscount > 0 && (
+              <div className="checkout-summary-row">
+                <span>
+                  Product Discount
+                </span>
+
+                <strong className="checkout-discount">
+                  -৳
+                  {productDiscount.toLocaleString()}
+                </strong>
+              </div>
+            )}
+
+            {couponDiscount > 0 && (
+              <div className="checkout-summary-row">
+                <span>
+                  Coupon Discount
+                </span>
+
+                <strong className="checkout-discount">
+                  -৳
+                  {couponDiscount.toLocaleString()}
+                </strong>
+              </div>
+            )}
+
             <div className="checkout-summary-row">
-
-              <span>
-                Discount
-              </span>
-
-              <strong className="checkout-discount">
-                -৳
-                {discount.toLocaleString()}
-              </strong>
-
-            </div>
-
-            <div className="checkout-summary-row">
-
               <span>
                 Delivery
               </span>
@@ -896,11 +1057,9 @@ function Checkout() {
                 ৳
                 {deliveryCharge.toLocaleString()}
               </strong>
-
             </div>
 
             <div className="checkout-summary-total">
-
               <span>
                 Total
               </span>
@@ -909,22 +1068,18 @@ function Checkout() {
                 ৳
                 {total.toLocaleString()}
               </strong>
-
             </div>
 
             <div className="checkout-delivery-note">
-
               <Truck size={15} />
 
               <span>
                 Estimated delivery charge:
                 ৳60
               </span>
-
             </div>
 
           </aside>
-
         </div>
       </div>
     </div>

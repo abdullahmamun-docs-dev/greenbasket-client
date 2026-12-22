@@ -1,14 +1,40 @@
+import { useState } from "react";
+
 import {
   CalendarDays,
+  Check,
   Mail,
+  Pencil,
   ShieldCheck,
   User,
+  X,
 } from "lucide-react";
 
+import { toast } from "sonner";
+
 import { useAuth } from "../../hooks/useAuth";
+import { updateProfile } from "../../services/authService";
 
 function MyProfile() {
-  const { user } = useAuth();
+  const {
+    user,
+    token,
+    updateUser,
+  } = useAuth();
+
+  const [isEditing, setIsEditing] =
+    useState(false);
+
+  const [isSaving, setIsSaving] =
+    useState(false);
+
+  const [formData, setFormData] =
+    useState({
+      name: user?.name || "",
+      photoURL: user?.photoURL || "",
+    });
+
+  
 
   const userName =
     user?.name || "GreenBasket User";
@@ -28,6 +54,103 @@ function MyProfile() {
       : userRole === "Admin"
         ? "Administrator"
         : "Normal User";
+
+  const handleInputChange = (event) => {
+    const {
+      name,
+      value,
+    } = event.target;
+
+    setFormData((current) => ({
+      ...current,
+      [name]: value,
+    }));
+  };
+
+  const handleEdit = () => {
+    setFormData({
+      name: user?.name || "",
+      photoURL: user?.photoURL || "",
+    });
+
+    setIsEditing(true);
+  };
+
+  const handleCancel = () => {
+    setFormData({
+      name: user?.name || "",
+      photoURL: user?.photoURL || "",
+    });
+
+    setIsEditing(false);
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+
+    const trimmedName =
+      formData.name.trim();
+
+    const trimmedPhotoURL =
+      formData.photoURL.trim();
+
+    if (!trimmedName) {
+      toast.error(
+        "Full name is required."
+      );
+
+      return;
+    }
+
+    if (!token) {
+      toast.error(
+        "Authentication token is missing."
+      );
+
+      return;
+    }
+
+    try {
+      setIsSaving(true);
+
+      const response =
+        await updateProfile(
+          {
+            name: trimmedName,
+            photoURL:
+              trimmedPhotoURL,
+          },
+          token
+        );
+
+      if (!response?.user) {
+        throw new Error(
+          "Profile update failed."
+        );
+      }
+
+      updateUser(response.user);
+
+      setIsEditing(false);
+
+      toast.success(
+        "Profile updated successfully."
+      );
+    } catch (error) {
+      console.error(
+        "Profile update error:",
+        error
+      );
+
+      toast.error(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Failed to update profile."
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <div className="dashboard-page my-profile-page">
@@ -50,7 +173,120 @@ function MyProfile() {
               information and profile details.
             </p>
           </div>
+
+          {!isEditing && (
+            <button
+              type="button"
+              onClick={handleEdit}
+              className="profile-edit-button"
+            >
+              <Pencil size={14} />
+              Edit Profile
+            </button>
+          )}
         </div>
+
+        {/* EDIT PROFILE */}
+
+        {isEditing && (
+          <section className="my-profile-edit-card">
+
+            <div className="my-profile-card-header">
+
+              <div>
+                <span className="section-eyebrow">
+                  EDIT PROFILE
+                </span>
+
+                <h2>
+                  Update Your Information
+                </h2>
+
+                <p>
+                  Update your name and profile
+                  photo URL.
+                </p>
+              </div>
+
+            </div>
+
+            <form
+              onSubmit={handleSubmit}
+              className="my-profile-edit-form"
+            >
+
+              <div className="my-profile-form-group">
+
+                <label htmlFor="profile-name">
+                  Full Name
+                </label>
+
+                <input
+                  id="profile-name"
+                  name="name"
+                  type="text"
+                  value={formData.name}
+                  onChange={
+                    handleInputChange
+                  }
+                  placeholder="Enter your full name"
+                  disabled={isSaving}
+                />
+
+              </div>
+
+              <div className="my-profile-form-group">
+
+                <label htmlFor="profile-photo">
+                  Photo URL
+                </label>
+
+                <input
+                  id="profile-photo"
+                  name="photoURL"
+                  type="url"
+                  value={
+                    formData.photoURL
+                  }
+                  onChange={
+                    handleInputChange
+                  }
+                  placeholder="https://example.com/photo.jpg"
+                  disabled={isSaving}
+                />
+
+              </div>
+
+              <div className="my-profile-edit-actions">
+
+                <button
+                  type="button"
+                  onClick={handleCancel}
+                  className="profile-cancel-button"
+                  disabled={isSaving}
+                >
+                  <X size={15} />
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="profile-save-button"
+                  disabled={isSaving}
+                >
+                  <Check size={15} />
+
+                  {isSaving
+                    ? "Saving..."
+                    : "Save Changes"}
+                </button>
+
+              </div>
+
+            </form>
+
+          </section>
+        )}
 
         {/* PROFILE CONTENT */}
 
@@ -70,10 +306,24 @@ function MyProfile() {
                 <div className="my-profile-avatar">
 
                   {user?.photoURL ? (
-                    <img
-                      src={user.photoURL}
-                      alt={userName}
-                    />
+                    <>
+                      <img
+                        src={user.photoURL}
+                        alt={userName}
+                        referrerPolicy="no-referrer"
+                        onError={(event) => {
+                          event.currentTarget.style.display =
+                            "none";
+
+                          event.currentTarget.nextElementSibling.hidden =
+                            false;
+                        }}
+                      />
+
+                      <span hidden>
+                        {userInitial}
+                      </span>
+                    </>
                   ) : (
                     <span>
                       {userInitial}

@@ -17,7 +17,11 @@ import {
 import { toast } from "sonner";
 import { useNavigate, useParams } from "react-router-dom";
 
-import { getManagerOrders } from "../../services/orderService";
+import {
+  getManagerOrders,
+  markCodOrderAsPaid,
+} from "../../services/orderService";
+
 import { useAuth } from "../../hooks/useAuth";
 
 function ManagerOrderDetails() {
@@ -27,6 +31,7 @@ function ManagerOrderDetails() {
 
   const [order, setOrder] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isMarkingPaid, setIsMarkingPaid] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -258,7 +263,6 @@ function ManagerOrderDetails() {
   if (isLoading) {
     return (
       <div className="dashboard-page manager-order-details-page">
-
         <div className="manager-order-details-loading">
           <div className="manager-order-details-loading-icon">
             <Package size={25} />
@@ -270,7 +274,6 @@ function ManagerOrderDetails() {
             Please wait while we fetch the order.
           </span>
         </div>
-
       </div>
     );
   }
@@ -309,8 +312,12 @@ function ManagerOrderDetails() {
     order.total ?? 0
   );
 
+  const normalizedPaymentMethod = String(
+    order.paymentMethod || ""
+  ).toLowerCase();
+
   const paymentMethod =
-    order.paymentMethod === "stripe"
+    normalizedPaymentMethod === "stripe"
       ? "Stripe"
       : "Cash on Delivery";
 
@@ -318,6 +325,58 @@ function ManagerOrderDetails() {
     String(order.paymentStatus || "").toLowerCase() === "paid"
       ? "Paid"
       : "Unpaid";
+
+  const isCodOrder =
+    normalizedPaymentMethod === "cod";
+
+  const canMarkCodAsPaid =
+    isCodOrder &&
+    order.status === "Delivered" &&
+    paymentStatus === "Unpaid";
+
+  const handleMarkCodAsPaid = async () => {
+    if (!order?._id || !token || !canMarkCodAsPaid) {
+      return;
+    }
+
+    try {
+      setIsMarkingPaid(true);
+
+      const data = await markCodOrderAsPaid(
+        order._id,
+        token
+      );
+
+      setOrder((currentOrder) => ({
+        ...currentOrder,
+        paymentStatus:
+          data.paymentStatus || "Paid",
+        transactionId:
+          data.transactionId ||
+          currentOrder.transactionId,
+        paidAt:
+          data.paidAt || currentOrder.paidAt,
+        updatedAt:
+          data.paidAt || currentOrder.updatedAt,
+      }));
+
+      toast.success(
+        "COD payment marked as paid successfully."
+      );
+    } catch (error) {
+      console.error(
+        "Mark COD payment error:",
+        error.response?.data || error
+      );
+
+      toast.error(
+        error.response?.data?.message ||
+        "Failed to mark COD payment as paid."
+      );
+    } finally {
+      setIsMarkingPaid(false);
+    }
+  };
 
   return (
     <div className="dashboard-page manager-order-details-page">
@@ -457,6 +516,7 @@ function ManagerOrderDetails() {
 
               <div>
                 <span>PRODUCTS</span>
+
                 <h2>
                   Order Items
                   <small>
@@ -504,7 +564,10 @@ function ManagerOrderDetails() {
                       {image ? (
                         <img
                           src={image}
-                          alt={item.name || "Product"}
+                          alt={
+                            item.name ||
+                            "Product"
+                          }
                         />
                       ) : (
                         <Package size={22} />
@@ -559,62 +622,76 @@ function ManagerOrderDetails() {
               order.status === "cancel" ? (
 
               <div className="manager-order-cancelled-state">
+
                 <div>
                   <XCircle size={21} />
                 </div>
 
                 <div>
-                  <strong>Order Cancelled</strong>
+                  <strong>
+                    Order Cancelled
+                  </strong>
+
                   <span>
                     This order is no longer in the
                     delivery process.
                   </span>
                 </div>
+
               </div>
 
             ) : (
 
               <div className="manager-order-timeline">
 
-                {deliverySteps.map((step, index) => {
-                  const StepIcon = step.icon;
-                  const state =
-                    getStepState(step.key);
+                {deliverySteps.map(
+                  (step, index) => {
 
-                  return (
-                    <div
-                      className={`manager-order-timeline-step ${state}`}
-                      key={step.key}
-                    >
+                    const StepIcon =
+                      step.icon;
 
-                      <div className="manager-order-timeline-marker">
-                        <StepIcon size={15} />
+                    const state =
+                      getStepState(step.key);
+
+                    return (
+                      <div
+                        className={`manager-order-timeline-step ${state}`}
+                        key={step.key}
+                      >
+
+                        <div className="manager-order-timeline-marker">
+                          <StepIcon size={15} />
+                        </div>
+
+                        <div className="manager-order-timeline-content">
+
+                          <strong>
+                            {step.label}
+                          </strong>
+
+                          {state === "current" && (
+                            <span>
+                              Current status
+                            </span>
+                          )}
+
+                          {state === "completed" && (
+                            <span>
+                              Completed
+                            </span>
+                          )}
+
+                        </div>
+
+                        {index <
+                          deliverySteps.length - 1 && (
+                            <div className="manager-order-timeline-line" />
+                          )}
+
                       </div>
-
-                      <div className="manager-order-timeline-content">
-                        <strong>{step.label}</strong>
-
-                        {state === "current" && (
-                          <span>
-                            Current status
-                          </span>
-                        )}
-
-                        {state === "completed" && (
-                          <span>
-                            Completed
-                          </span>
-                        )}
-                      </div>
-
-                      {index <
-                        deliverySteps.length - 1 && (
-                          <div className="manager-order-timeline-line" />
-                        )}
-
-                    </div>
-                  );
-                })}
+                    );
+                  }
+                )}
 
               </div>
             )}
@@ -649,6 +726,7 @@ function ManagerOrderDetails() {
 
               <div>
                 <span>Subtotal</span>
+
                 <strong>
                   ৳{formatAmount(subtotal)}
                 </strong>
@@ -656,6 +734,7 @@ function ManagerOrderDetails() {
 
               <div>
                 <span>Discount</span>
+
                 <strong className="discount">
                   -৳{formatAmount(discount)}
                 </strong>
@@ -663,16 +742,20 @@ function ManagerOrderDetails() {
 
               <div>
                 <span>Delivery Charge</span>
+
                 <strong>
                   ৳{formatAmount(deliveryCharge)}
                 </strong>
               </div>
 
               <div className="manager-order-summary-total">
+
                 <span>Total</span>
+
                 <strong>
                   ৳{formatAmount(total)}
                 </strong>
+
               </div>
 
             </div>
@@ -701,7 +784,9 @@ function ManagerOrderDetails() {
 
               <div>
                 <span>Payment Method</span>
-                <strong>{paymentMethod}</strong>
+                <strong>
+                  {paymentMethod}
+                </strong>
               </div>
 
               <div>
@@ -709,25 +794,67 @@ function ManagerOrderDetails() {
 
                 <strong
                   className={`manager-order-payment-badge ${paymentStatus === "Paid"
-                      ? "paid"
-                      : "unpaid"
+                    ? "paid"
+                    : "unpaid"
                     }`}
                 >
                   <span />
                   {paymentStatus}
                 </strong>
+
               </div>
 
               {order.transactionId && (
                 <div>
                   <span>Transaction ID</span>
+
                   <strong className="transaction-id">
                     {order.transactionId}
                   </strong>
                 </div>
               )}
 
+              {order.paidAt && (
+                <div>
+                  <span>Paid At</span>
+
+                  <strong>
+                    {formatDateTime(order.paidAt)}
+                  </strong>
+                </div>
+              )}
+
             </div>
+
+            {/* COD PAYMENT ACTION */}
+
+            {canMarkCodAsPaid && (
+              <div
+                style={{
+                  marginTop: "18px",
+                  paddingTop: "18px",
+                  borderTop:
+                    "1px solid rgba(15, 23, 42, 0.08)",
+                }}
+              >
+
+                <div className="manager-order-payment-action">
+                  <button
+                    type="button"
+                    onClick={handleMarkCodAsPaid}
+                    disabled={isMarkingPaid}
+                    className="manager-order-mark-paid-button"
+                  >
+                    {isMarkingPaid ? "Marking as Paid..." : "✓ Mark as Paid"}
+                  </button>
+
+                  <p className="manager-order-payment-note">
+                    Confirm that the customer has received the order and paid the
+                    cash before marking this order as paid.
+                  </p>
+                </div>
+              </div>
+            )}
 
           </section>
 
@@ -738,11 +865,14 @@ function ManagerOrderDetails() {
 
             <div>
               <span>Order ID</span>
-              <strong>{orderNumber}</strong>
+              <strong>
+                {orderNumber}
+              </strong>
             </div>
 
             <div>
               <span>Order Date</span>
+
               <strong>
                 {formatDate(order.createdAt)}
               </strong>
@@ -750,11 +880,14 @@ function ManagerOrderDetails() {
 
             <div>
               <span>Total Items</span>
+
               <strong>
                 {order.items?.reduce(
                   (total, item) =>
                     total +
-                    Number(item.quantity || 0),
+                    Number(
+                      item.quantity || 0
+                    ),
                   0
                 ) || 0}
               </strong>

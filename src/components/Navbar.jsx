@@ -1,6 +1,8 @@
+
 import { Link, NavLink } from "react-router-dom";
 import {
   ShoppingCart,
+  Heart,
   Menu,
   X,
   ShoppingBasket,
@@ -14,12 +16,14 @@ import {
 import { useState } from "react";
 import { useCart } from "../hooks/useCart";
 import { useAuth } from "../hooks/useAuth";
+import { useWishlist } from "../hooks/useWishlist";
 
 function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   const { cartCount } = useCart();
+  const { wishlistCount } = useWishlist();
   const { user, isAuthenticated, logout } = useAuth();
 
   const navLinkClass = ({ isActive }) =>
@@ -46,15 +50,23 @@ function Navbar() {
           aria-label="GreenBasket home"
         >
           <span className="brand-mark">
-            <ShoppingBasket size={21} strokeWidth={2.2} />
+            <ShoppingBasket
+              size={21}
+              strokeWidth={2.2}
+            />
 
             <span className="brand-leaf">
-              <Leaf size={10} strokeWidth={2.7} />
+              <Leaf
+                size={10}
+                strokeWidth={2.7}
+              />
             </span>
           </span>
 
           <span className="brand-content">
-            <span className="brand-name">GreenBasket</span>
+            <span className="brand-name">
+              GreenBasket
+            </span>
 
             <span className="brand-tagline">
               Fresh • Local • Delivered
@@ -63,17 +75,29 @@ function Navbar() {
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="desktop-nav" aria-label="Main navigation">
-          <NavLink to="/" className={navLinkClass}>
+        <nav
+          className="desktop-nav"
+          aria-label="Main navigation"
+        >
+          <NavLink
+            to="/"
+            className={navLinkClass}
+          >
             Home
           </NavLink>
 
-          <NavLink to="/shop" className={navLinkClass}>
+          <NavLink
+            to="/shop"
+            className={navLinkClass}
+          >
             Shop
           </NavLink>
 
           {isAuthenticated && (
-            <NavLink to="/dashboard" className={navLinkClass}>
+            <NavLink
+              to="/dashboard"
+              className={navLinkClass}
+            >
               Dashboard
             </NavLink>
           )}
@@ -81,16 +105,39 @@ function Navbar() {
 
         {/* Right Actions */}
         <div className="navbar-actions">
+          {/* Wishlist */}
+          <Link
+            to="/wishlist"
+            className="cart-button"
+            aria-label="Wishlist"
+          >
+            <Heart
+              size={19}
+              strokeWidth={2}
+            />
+
+            {wishlistCount > 0 && (
+              <span className="cart-count">
+                {wishlistCount}
+              </span>
+            )}
+          </Link>
+
           {/* Cart */}
           <Link
             to="/cart"
             className="cart-button"
             aria-label="Shopping cart"
           >
-            <ShoppingCart size={19} strokeWidth={2} />
+            <ShoppingCart
+              size={19}
+              strokeWidth={2}
+            />
 
             {cartCount > 0 && (
-              <span className="cart-count">{cartCount}</span>
+              <span className="cart-count">
+                {cartCount}
+              </span>
             )}
           </Link>
 
@@ -101,16 +148,35 @@ function Navbar() {
                 type="button"
                 className="profile-button"
                 onClick={() =>
-                  setIsProfileOpen((previous) => !previous)
+                  setIsProfileOpen(
+                    (previous) => !previous
+                  )
                 }
                 aria-expanded={isProfileOpen}
               >
                 <span className="profile-avatar">
                   {user.photoURL ? (
-                    <img
-                      src={user.photoURL}
-                      alt={user.name}
-                    />
+                    <>
+                      <img
+                        src={user.photoURL}
+                        alt={user.name}
+                        referrerPolicy="no-referrer"
+                        onError={(event) => {
+                          event.currentTarget.style.display =
+                            "none";
+
+                          event.currentTarget.nextElementSibling.hidden =
+                            false;
+                        }}
+                      />
+
+                      <span
+                        className="profile-avatar-fallback"
+                        hidden
+                      >
+                        <User size={17} />
+                      </span>
+                    </>
                   ) : (
                     <User size={17} />
                   )}
@@ -123,7 +189,9 @@ function Navbar() {
                 <ChevronDown
                   size={15}
                   className={`profile-chevron ${
-                    isProfileOpen ? "profile-chevron-open" : ""
+                    isProfileOpen
+                      ? "profile-chevron-open"
+                      : ""
                   }`}
                 />
               </button>
@@ -133,18 +201,40 @@ function Navbar() {
                   <div className="profile-dropdown-header">
                     <span className="profile-dropdown-avatar">
                       {user.photoURL ? (
-                        <img
-                          src={user.photoURL}
-                          alt={user.name}
-                        />
+                        <>
+                          <img
+                            src={user.photoURL}
+                            alt={user.name}
+                            referrerPolicy="no-referrer"
+                            onError={(event) => {
+                              event.currentTarget.style.display =
+                                "none";
+
+                              event.currentTarget.nextElementSibling.hidden =
+                                false;
+                            }}
+                          />
+
+                          <span
+                            className="profile-avatar-fallback"
+                            hidden
+                          >
+                            <User size={18} />
+                          </span>
+                        </>
                       ) : (
                         <User size={18} />
                       )}
                     </span>
 
                     <div>
-                      <strong>{user.name}</strong>
-                      <span>{user.email}</span>
+                      <strong>
+                        {user.name}
+                      </strong>
+
+                      <span>
+                        {user.email}
+                      </span>
                     </div>
                   </div>
 
@@ -153,28 +243,40 @@ function Navbar() {
                   <Link
                     to="/dashboard"
                     className="profile-dropdown-item"
-                    onClick={() => setIsProfileOpen(false)}
+                    onClick={() =>
+                      setIsProfileOpen(false)
+                    }
                   >
                     <LayoutDashboard size={17} />
-                    <span>Dashboard</span>
+                    <span>
+                      Dashboard
+                    </span>
                   </Link>
 
                   <Link
                     to="/dashboard/orders"
                     className="profile-dropdown-item"
-                    onClick={() => setIsProfileOpen(false)}
+                    onClick={() =>
+                      setIsProfileOpen(false)
+                    }
                   >
                     <Package size={17} />
-                    <span>My Orders</span>
+                    <span>
+                      My Orders
+                    </span>
                   </Link>
 
                   <Link
                     to="/dashboard/profile"
                     className="profile-dropdown-item"
-                    onClick={() => setIsProfileOpen(false)}
+                    onClick={() =>
+                      setIsProfileOpen(false)
+                    }
                   >
                     <User size={17} />
-                    <span>My Profile</span>
+                    <span>
+                      My Profile
+                    </span>
                   </Link>
 
                   <div className="profile-dropdown-divider" />
@@ -185,18 +287,26 @@ function Navbar() {
                     onClick={handleLogout}
                   >
                     <LogOut size={17} />
-                    <span>Logout</span>
+                    <span>
+                      Logout
+                    </span>
                   </button>
                 </div>
               )}
             </div>
           ) : (
             <div className="navbar-auth-actions">
-              <Link to="/login" className="navbar-login">
+              <Link
+                to="/login"
+                className="navbar-login"
+              >
                 Login
               </Link>
 
-              <Link to="/register" className="navbar-get-started">
+              <Link
+                to="/register"
+                className="navbar-get-started"
+              >
                 Get Started
               </Link>
             </div>
@@ -206,13 +316,23 @@ function Navbar() {
           <button
             type="button"
             className="mobile-menu-button"
-            onClick={() => setIsMenuOpen((previous) => !previous)}
+            onClick={() =>
+              setIsMenuOpen(
+                (previous) => !previous
+              )
+            }
             aria-label={
-              isMenuOpen ? "Close navigation" : "Open navigation"
+              isMenuOpen
+                ? "Close navigation"
+                : "Open navigation"
             }
             aria-expanded={isMenuOpen}
           >
-            {isMenuOpen ? <X size={22} /> : <Menu size={22} />}
+            {isMenuOpen ? (
+              <X size={22} />
+            ) : (
+              <Menu size={22} />
+            )}
           </button>
         </div>
       </div>
@@ -220,7 +340,10 @@ function Navbar() {
       {/* Mobile Navigation */}
       {isMenuOpen && (
         <div className="mobile-nav-wrapper">
-          <nav className="mobile-nav" aria-label="Mobile navigation">
+          <nav
+            className="mobile-nav"
+            aria-label="Mobile navigation"
+          >
             <NavLink
               to="/"
               className={navLinkClass}
@@ -235,6 +358,20 @@ function Navbar() {
               onClick={closeMobileMenu}
             >
               Shop
+            </NavLink>
+
+            <NavLink
+              to="/wishlist"
+              className={navLinkClass}
+              onClick={closeMobileMenu}
+            >
+              <Heart size={17} />
+              Wishlist
+              {wishlistCount > 0 && (
+                <span className="cart-count">
+                  {wishlistCount}
+                </span>
+              )}
             </NavLink>
 
             {isAuthenticated ? (

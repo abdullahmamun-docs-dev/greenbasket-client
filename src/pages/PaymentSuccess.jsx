@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -23,120 +24,114 @@ import { useCart } from "../hooks/useCart";
 import { verifyStripePayment } from "../services/paymentService";
 
 function PaymentSuccess() {
-  const [searchParams] =
-    useSearchParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const sessionId =
-    searchParams.get(
-      "session_id"
-    );
+  const sessionId = searchParams.get("session_id");
 
   const { token } = useAuth();
   const { clearCart } = useCart();
 
-  const [
-    isVerifying,
-    setIsVerifying,
-  ] = useState(true);
+  const [isVerifying, setIsVerifying] = useState(true);
+  const [paymentVerified, setPaymentVerified] = useState(false);
+  const [transactionId, setTransactionId] = useState("");
 
-  const [
-    paymentVerified,
-    setPaymentVerified,
-  ] = useState(false);
-
-  const [
-    transactionId,
-    setTransactionId,
-  ] = useState("");
   const verificationStartedRef = useRef(false);
-
 
   useEffect(() => {
     let cancelled = false;
 
-    const verifyPayment =
-      async () => {
-        if (
-          !sessionId ||
-          !token
-        ) {
-          if (!cancelled) {
-            setIsVerifying(false);
-          }
+    const verifyPayment = async () => {
+      if (!sessionId || !token) {
+        if (!cancelled) {
+          setIsVerifying(false);
+        }
 
+        return;
+      }
+
+      const verificationKey =
+        `greenbasket-payment-verified-${sessionId}`;
+
+      // Prevent duplicate verification for the same Stripe session.
+      if (
+        verificationStartedRef.current ||
+        sessionStorage.getItem(verificationKey)
+      ) {
+        if (!cancelled) {
+          setIsVerifying(false);
+        }
+
+        return;
+      }
+
+      verificationStartedRef.current = true;
+
+      try {
+        const response = await verifyStripePayment(
+          sessionId,
+          token
+        );
+
+        if (cancelled) {
           return;
         }
-        verificationStartedRef.current = true;
 
-        try {
-          const response =
-            await verifyStripePayment(
-              sessionId,
-              token
-            );
+        if (response.success) {
+          setPaymentVerified(true);
 
-          if (cancelled) {
-            return;
-          }
-
-          if (response.success) {
-            setPaymentVerified(
-              true
-            );
-
-            setTransactionId(
-              response.transactionId ||
-              ""
-            );
-
-            clearCart();
-
-            toast.success(
-              "Payment verified successfully!"
-            );
-          } else {
-            toast.error(
-              "Payment could not be verified."
-            );
-
-            navigate(
-              `/payment-failed?orderId=${response.orderId || ""}`
-            );
-          }
-        } catch (error) {
-          if (cancelled) {
-            return;
-          }
-
-          console.error(
-            "Payment verification error:",
-            error.response?.data ||
-            error
+          setTransactionId(
+            response.transactionId || ""
           );
 
+          // Mark this Stripe session as verified
+          // before clearing the cart or showing the toast.
+          sessionStorage.setItem(
+            verificationKey,
+            "true"
+          );
+
+          clearCart();
+
+          toast.success(
+            "Payment verified successfully!"
+          );
+        } else {
           toast.error(
-            error.response?.data
-              ?.message ||
-            "Failed to verify your payment."
+            "Payment could not be verified."
           );
-        } finally {
-          if (!cancelled) {
-            setIsVerifying(false);
-          }
+
+          navigate(
+            `/payment-failed?orderId=${response.orderId || ""}`
+          );
         }
-      };
+      } catch (error) {
+        if (cancelled) {
+          return;
+        }
+
+        console.error(
+          "Payment verification error:",
+          error.response?.data || error
+        );
+
+        toast.error(
+          error.response?.data?.message ||
+            "Failed to verify your payment."
+        );
+      } finally {
+        if (!cancelled) {
+          setIsVerifying(false);
+        }
+      }
+    };
 
     verifyPayment();
 
     return () => {
       cancelled = true;
     };
-  }, [
-    sessionId,
-    token,
-    clearCart,
-  ]);
+  }, [sessionId, token, clearCart, navigate]);
 
   // =========================================
   // VERIFYING
@@ -146,9 +141,7 @@ function PaymentSuccess() {
     return (
       <div className="payment-result-page">
         <div className="container">
-
           <div className="payment-result-card">
-
             <div className="payment-result-icon payment-result-icon-loading">
               <LoaderCircle
                 size={34}
@@ -179,9 +172,7 @@ function PaymentSuccess() {
                 few seconds.
               </span>
             </div>
-
           </div>
-
         </div>
       </div>
     );
@@ -195,13 +186,9 @@ function PaymentSuccess() {
     return (
       <div className="payment-result-page">
         <div className="container">
-
           <div className="payment-result-card">
-
             <div className="payment-result-icon payment-result-icon-error">
-              <CircleAlert
-                size={34}
-              />
+              <CircleAlert size={34} />
             </div>
 
             <span className="section-eyebrow">
@@ -220,14 +207,11 @@ function PaymentSuccess() {
             </p>
 
             <div className="payment-result-actions">
-
               <Link
                 to="/dashboard/orders"
                 className="payment-primary-button"
               >
-                <ShoppingBag
-                  size={16}
-                />
+                <ShoppingBag size={16} />
                 View My Orders
               </Link>
 
@@ -235,16 +219,11 @@ function PaymentSuccess() {
                 to="/"
                 className="payment-secondary-button"
               >
-                <Home
-                  size={16}
-                />
+                <Home size={16} />
                 Back to Home
               </Link>
-
             </div>
-
           </div>
-
         </div>
       </div>
     );
@@ -257,13 +236,9 @@ function PaymentSuccess() {
   return (
     <div className="payment-result-page">
       <div className="container">
-
         <div className="payment-result-card payment-success-card">
-
           <div className="payment-result-icon payment-result-icon-success">
-            <CheckCircle2
-              size={38}
-            />
+            <CheckCircle2 size={38} />
           </div>
 
           <span className="section-eyebrow">
@@ -282,11 +257,8 @@ function PaymentSuccess() {
 
           {transactionId && (
             <div className="payment-transaction-box">
-
               <div className="payment-transaction-icon">
-                <CreditCard
-                  size={17}
-                />
+                <CreditCard size={17} />
               </div>
 
               <div>
@@ -294,22 +266,15 @@ function PaymentSuccess() {
                   TRANSACTION ID
                 </span>
 
-                <strong
-                  title={
-                    transactionId
-                  }
-                >
+                <strong title={transactionId}>
                   {transactionId}
                 </strong>
               </div>
-
             </div>
           )}
 
           <div className="payment-success-message">
-            <CheckCircle2
-              size={15}
-            />
+            <CheckCircle2 size={15} />
 
             <span>
               Payment completed successfully
@@ -317,14 +282,11 @@ function PaymentSuccess() {
           </div>
 
           <div className="payment-result-actions">
-
             <Link
               to="/dashboard/orders"
               className="payment-primary-button"
             >
-              <ShoppingBag
-                size={16}
-              />
+              <ShoppingBag size={16} />
               View My Orders
             </Link>
 
@@ -332,16 +294,11 @@ function PaymentSuccess() {
               to="/"
               className="payment-secondary-button"
             >
-              <Home
-                size={16}
-              />
+              <Home size={16} />
               Back to Home
             </Link>
-
           </div>
-
         </div>
-
       </div>
     </div>
   );

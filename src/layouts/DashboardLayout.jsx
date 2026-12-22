@@ -18,6 +18,9 @@ import {
 import { useState } from "react";
 import { useAuth } from "../hooks/useAuth";
 
+
+import { getAvatarUrl } from "../utils/avatar";
+
 function DashboardLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
@@ -176,7 +179,7 @@ function DashboardLayout() {
           <div className="dashboard-user-avatar">
             {user?.photoURL ? (
               <img
-                src={user.photoURL}
+                src={getAvatarUrl(user?.photoURL, user?.name)}
                 alt={user.name || "User"}
               />
             ) : (

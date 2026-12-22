@@ -6,7 +6,7 @@ import {
 import {
   Search,
   ShieldCheck,
-  
+
   Users,
   UserCheck,
   UserX,
@@ -21,6 +21,9 @@ import {
   getAdminUsers,
   updateUserStatus,
 } from "../../services/adminService";
+
+import { getAvatarUrl } from "../../utils/avatar";
+
 
 function AdminUsers() {
   const { token } =
@@ -68,7 +71,7 @@ function AdminUsers() {
       toast.error(
         error.response?.data
           ?.message ||
-          "Failed to load users."
+        "Failed to load users."
       );
     } finally {
       setIsLoading(false);
@@ -120,7 +123,7 @@ function AdminUsers() {
           toast.error(
             error.response?.data
               ?.message ||
-              "Failed to load users."
+            "Failed to load users."
           );
         } finally {
           if (!cancelled) {
@@ -144,16 +147,15 @@ function AdminUsers() {
     ) => {
       const nextStatus =
         currentStatus ===
-        "inactive"
+          "inactive"
           ? "active"
           : "inactive";
 
       const confirmed =
         window.confirm(
-          `Are you sure you want to ${
-            nextStatus === "active"
-              ? "activate"
-              : "deactivate"
+          `Are you sure you want to ${nextStatus === "active"
+            ? "activate"
+            : "deactivate"
           } ${name || "this manager"}?`
         );
 
@@ -180,19 +182,18 @@ function AdminUsers() {
                   user._id
                 ) === String(userId)
                   ? {
-                      ...user,
-                      status:
-                        nextStatus,
-                    }
+                    ...user,
+                    status:
+                      nextStatus,
+                  }
                   : user
             )
         );
 
         toast.success(
-          `Manager ${
-            nextStatus === "active"
-              ? "activated"
-              : "deactivated"
+          `Manager ${nextStatus === "active"
+            ? "activated"
+            : "deactivated"
           } successfully.`
         );
       } catch (error) {
@@ -204,7 +205,7 @@ function AdminUsers() {
         toast.error(
           error.response?.data
             ?.message ||
-            "Failed to update manager status."
+          "Failed to update manager status."
         );
       } finally {
         setUpdatingUserId(
@@ -253,18 +254,18 @@ function AdminUsers() {
     users.filter(
       (user) =>
         user.role ===
-          "Store Manager" &&
+        "Store Manager" &&
         user.status !==
-          "inactive"
+        "inactive"
     ).length;
 
   const inactiveManagers =
     users.filter(
       (user) =>
         user.role ===
-          "Store Manager" &&
+        "Store Manager" &&
         user.status ===
-          "inactive"
+        "inactive"
     ).length;
 
   const getInitials = (
@@ -548,9 +549,7 @@ function AdminUsers() {
                             <div className="admin-user-avatar">
                               {user.photoURL ? (
                                 <img
-                                  src={
-                                    user.photoURL
-                                  }
+                                  src={getAvatarUrl(user?.photoURL, user?.name)}
                                   alt={
                                     user.name ||
                                     "User"
@@ -591,13 +590,12 @@ function AdminUsers() {
 
                         <td>
                           <span
-                            className={`admin-user-role ${
-                              isAdmin
+                            className={`admin-user-role ${isAdmin
                                 ? "admin"
                                 : isManager
-                                ? "manager"
-                                : "customer"
-                            }`}
+                                  ? "manager"
+                                  : "customer"
+                              }`}
                           >
                             {user.role ||
                               "Normal User"}
@@ -606,11 +604,10 @@ function AdminUsers() {
 
                         <td>
                           <span
-                            className={`admin-user-status ${
-                              isInactive
+                            className={`admin-user-status ${isInactive
                                 ? "inactive"
                                 : "active"
-                            }`}
+                              }`}
                           >
                             <span />
                             {isInactive
@@ -623,11 +620,10 @@ function AdminUsers() {
                           {isManager ? (
                             <button
                               type="button"
-                              className={`admin-user-action ${
-                                isInactive
+                              className={`admin-user-action ${isInactive
                                   ? "activate"
                                   : "deactivate"
-                              }`}
+                                }`}
                               onClick={() =>
                                 handleStatusChange(
                                   user._id,
@@ -641,11 +637,11 @@ function AdminUsers() {
                               }
                             >
                               {updatingUserId ===
-                              user._id
+                                user._id
                                 ? "Updating..."
                                 : isInactive
-                                ? "Activate"
-                                : "Deactivate"}
+                                  ? "Activate"
+                                  : "Deactivate"}
                             </button>
                           ) : isAdmin ? (
                             <span className="admin-protected-label">

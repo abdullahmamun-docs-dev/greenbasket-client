@@ -15,6 +15,9 @@ import { toast } from "sonner";
 import { useAuth } from "../../hooks/useAuth";
 import { updateProfile } from "../../services/authService";
 
+import { getAvatarUrl } from "../../utils/avatar";  
+
+
 function MyProfile() {
   const {
     user,
@@ -308,7 +311,7 @@ function MyProfile() {
                   {user?.photoURL ? (
                     <>
                       <img
-                        src={user.photoURL}
+                        src={getAvatarUrl(user?.photoURL, user?.name)}
                         alt={userName}
                         referrerPolicy="no-referrer"
                         onError={(event) => {

@@ -1,5 +1,6 @@
-
 import { Link, NavLink } from "react-router-dom";
+import { getAvatarUrl } from "../utils/avatar";
+
 import {
   ShoppingCart,
   Heart,
@@ -50,23 +51,15 @@ function Navbar() {
           aria-label="GreenBasket home"
         >
           <span className="brand-mark">
-            <ShoppingBasket
-              size={21}
-              strokeWidth={2.2}
-            />
+            <ShoppingBasket size={21} strokeWidth={2.2} />
 
             <span className="brand-leaf">
-              <Leaf
-                size={10}
-                strokeWidth={2.7}
-              />
+              <Leaf size={10} strokeWidth={2.7} />
             </span>
           </span>
 
           <span className="brand-content">
-            <span className="brand-name">
-              GreenBasket
-            </span>
+            <span className="brand-name">GreenBasket</span>
 
             <span className="brand-tagline">
               Fresh • Local • Delivered
@@ -79,17 +72,11 @@ function Navbar() {
           className="desktop-nav"
           aria-label="Main navigation"
         >
-          <NavLink
-            to="/"
-            className={navLinkClass}
-          >
+          <NavLink to="/" className={navLinkClass}>
             Home
           </NavLink>
 
-          <NavLink
-            to="/shop"
-            className={navLinkClass}
-          >
+          <NavLink to="/shop" className={navLinkClass}>
             Shop
           </NavLink>
 
@@ -111,10 +98,7 @@ function Navbar() {
             className="cart-button"
             aria-label="Wishlist"
           >
-            <Heart
-              size={19}
-              strokeWidth={2}
-            />
+            <Heart size={19} strokeWidth={2} />
 
             {wishlistCount > 0 && (
               <span className="cart-count">
@@ -129,10 +113,7 @@ function Navbar() {
             className="cart-button"
             aria-label="Shopping cart"
           >
-            <ShoppingCart
-              size={19}
-              strokeWidth={2}
-            />
+            <ShoppingCart size={19} strokeWidth={2} />
 
             {cartCount > 0 && (
               <span className="cart-count">
@@ -158,7 +139,10 @@ function Navbar() {
                   {user.photoURL ? (
                     <>
                       <img
-                        src={user.photoURL}
+                        src={getAvatarUrl(
+                          user.photoURL,
+                          user.name
+                        )}
                         alt={user.name}
                         referrerPolicy="no-referrer"
                         onError={(event) => {
@@ -203,7 +187,10 @@ function Navbar() {
                       {user.photoURL ? (
                         <>
                           <img
-                            src={user.photoURL}
+                            src={getAvatarUrl(
+                              user.photoURL,
+                              user.name
+                            )}
                             alt={user.name}
                             referrerPolicy="no-referrer"
                             onError={(event) => {
@@ -228,13 +215,9 @@ function Navbar() {
                     </span>
 
                     <div>
-                      <strong>
-                        {user.name}
-                      </strong>
+                      <strong>{user.name}</strong>
 
-                      <span>
-                        {user.email}
-                      </span>
+                      <span>{user.email}</span>
                     </div>
                   </div>
 
@@ -248,9 +231,7 @@ function Navbar() {
                     }
                   >
                     <LayoutDashboard size={17} />
-                    <span>
-                      Dashboard
-                    </span>
+                    <span>Dashboard</span>
                   </Link>
 
                   <Link
@@ -261,9 +242,7 @@ function Navbar() {
                     }
                   >
                     <Package size={17} />
-                    <span>
-                      My Orders
-                    </span>
+                    <span>My Orders</span>
                   </Link>
 
                   <Link
@@ -274,9 +253,7 @@ function Navbar() {
                     }
                   >
                     <User size={17} />
-                    <span>
-                      My Profile
-                    </span>
+                    <span>My Profile</span>
                   </Link>
 
                   <div className="profile-dropdown-divider" />
@@ -287,9 +264,7 @@ function Navbar() {
                     onClick={handleLogout}
                   >
                     <LogOut size={17} />
-                    <span>
-                      Logout
-                    </span>
+                    <span>Logout</span>
                   </button>
                 </div>
               )}
@@ -367,6 +342,7 @@ function Navbar() {
             >
               <Heart size={17} />
               Wishlist
+
               {wishlistCount > 0 && (
                 <span className="cart-count">
                   {wishlistCount}

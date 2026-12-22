@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   CheckCircle2,
@@ -49,6 +49,8 @@ function PaymentSuccess() {
     transactionId,
     setTransactionId,
   ] = useState("");
+  const verificationStartedRef = useRef(false);
+
 
   useEffect(() => {
     let cancelled = false;
@@ -65,6 +67,7 @@ function PaymentSuccess() {
 
           return;
         }
+        verificationStartedRef.current = true;
 
         try {
           const response =

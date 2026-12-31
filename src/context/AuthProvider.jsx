@@ -1,56 +1,47 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AuthContext } from "./AuthContext";
 import { authClient } from "../lib/auth-client";
 
 function AuthProvider({ children }) {
-  const [localUser, setLocalUser] = useState(() => {
-    const savedUser = localStorage.getItem("greenbasket-user");
-
-    return savedUser ? JSON.parse(savedUser) : null;
-  });
-
-  const [localToken, setLocalToken] = useState(() => {
-    return localStorage.getItem("greenbasket-token");
-  });
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   // =====================================================
-  // BETTER AUTH SESSION
+  // LOAD BETTER AUTH SESSION
   // =====================================================
 
-  const {
-    data: session,
-    isPending: sessionLoading,
-  } = authClient.useSession();
+  useEffect(() => {
+    const loadSession = async () => {
+      try {
+        const result = await authClient.getSession();
 
-  // Better Auth user থাকলে সেটাই ব্যবহার হবে
-  const user = session?.user || localUser;
+        if (result?.data?.user) {
+          setUser(result.data.user);
+          setToken(result.data.session?.token || null);
+        } else {
+          setUser(null);
+          setToken(null);
+        }
+      } catch (error) {
+        console.error("Failed to load Better Auth session:", error);
+        setUser(null);
+        setToken(null);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  const token =
-    session?.session?.token || localToken;
+    loadSession();
+  }, []);
 
   // =====================================================
   // LOGIN
   // =====================================================
 
   const login = (userData, authToken = null) => {
-    localStorage.setItem(
-      "greenbasket-user",
-      JSON.stringify(userData)
-    );
-
-    if (authToken) {
-      localStorage.setItem(
-        "greenbasket-token",
-        authToken
-      );
-    }
-
-    setLocalUser(userData);
-    setLocalToken(authToken);
-
-    window.dispatchEvent(
-      new Event("greenbasket-auth-change")
-    );
+    setUser(userData);
+    setToken(authToken);
   };
 
   // =====================================================
@@ -61,21 +52,11 @@ function AuthProvider({ children }) {
     try {
       await authClient.signOut();
     } catch (error) {
-      console.error(
-        "Better Auth logout error:",
-        error
-      );
+      console.error("Logout error:", error);
     }
 
-    localStorage.removeItem("greenbasket-user");
-    localStorage.removeItem("greenbasket-token");
-
-    setLocalUser(null);
-    setLocalToken(null);
-
-    window.dispatchEvent(
-      new Event("greenbasket-auth-change")
-    );
+    setUser(null);
+    setToken(null);
   };
 
   // =====================================================
@@ -83,16 +64,7 @@ function AuthProvider({ children }) {
   // =====================================================
 
   const updateUser = (updatedUser) => {
-    localStorage.setItem(
-      "greenbasket-user",
-      JSON.stringify(updatedUser)
-    );
-
-    setLocalUser(updatedUser);
-
-    window.dispatchEvent(
-      new Event("greenbasket-auth-change")
-    );
+    setUser(updatedUser);
   };
 
   const authInfo = {
@@ -101,9 +73,7 @@ function AuthProvider({ children }) {
     login,
     logout,
     updateUser,
-
-    loading: sessionLoading,
-
+    loading,
     isAuthenticated: Boolean(user),
   };
 

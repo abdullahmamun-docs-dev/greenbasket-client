@@ -1,60 +1,55 @@
 import { useState } from "react";
 import { AuthContext } from "./AuthContext";
+import { authClient } from "../lib/auth-client";
 
-function AuthProvider({
-  children,
-}) {
-  const [
-    user,
-    setUser,
-  ] = useState(() => {
-    const savedUser =
-      localStorage.getItem(
-        "greenbasket-user"
-      );
+function AuthProvider({ children }) {
+  const [localUser, setLocalUser] = useState(() => {
+    const savedUser = localStorage.getItem("greenbasket-user");
 
-    return savedUser
-      ? JSON.parse(savedUser)
-      : null;
+    return savedUser ? JSON.parse(savedUser) : null;
   });
 
-  const [
-    token,
-    setToken,
-  ] = useState(() => {
-    return localStorage.getItem(
-      "greenbasket-token"
-    );
+  const [localToken, setLocalToken] = useState(() => {
+    return localStorage.getItem("greenbasket-token");
   });
+
+  // =====================================================
+  // BETTER AUTH SESSION
+  // =====================================================
+
+  const {
+    data: session,
+    isPending: sessionLoading,
+  } = authClient.useSession();
+
+  // Better Auth user থাকলে সেটাই ব্যবহার হবে
+  const user = session?.user || localUser;
+
+  const token =
+    session?.session?.token || localToken;
 
   // =====================================================
   // LOGIN
   // =====================================================
 
-  const login = (
-    userData,
-    authToken
-  ) => {
+  const login = (userData, authToken = null) => {
     localStorage.setItem(
       "greenbasket-user",
-      JSON.stringify(
-        userData
-      )
+      JSON.stringify(userData)
     );
 
-    localStorage.setItem(
-      "greenbasket-token",
-      authToken
-    );
+    if (authToken) {
+      localStorage.setItem(
+        "greenbasket-token",
+        authToken
+      );
+    }
 
-    setUser(userData);
-    setToken(authToken);
+    setLocalUser(userData);
+    setLocalToken(authToken);
 
-    // Notify other contexts that auth state changed
     window.dispatchEvent(
-      new Event(
-        "greenbasket-auth-change"
-      )
+      new Event("greenbasket-auth-change")
     );
   };
 
@@ -62,23 +57,24 @@ function AuthProvider({
   // LOGOUT
   // =====================================================
 
-  const logout = () => {
-    localStorage.removeItem(
-      "greenbasket-user"
-    );
+  const logout = async () => {
+    try {
+      await authClient.signOut();
+    } catch (error) {
+      console.error(
+        "Better Auth logout error:",
+        error
+      );
+    }
 
-    localStorage.removeItem(
-      "greenbasket-token"
-    );
+    localStorage.removeItem("greenbasket-user");
+    localStorage.removeItem("greenbasket-token");
 
-    setUser(null);
-    setToken(null);
+    setLocalUser(null);
+    setLocalToken(null);
 
-    // Notify other contexts that auth state changed
     window.dispatchEvent(
-      new Event(
-        "greenbasket-auth-change"
-      )
+      new Event("greenbasket-auth-change")
     );
   };
 
@@ -86,23 +82,16 @@ function AuthProvider({
   // UPDATE USER
   // =====================================================
 
-  const updateUser = (
-    updatedUser
-  ) => {
+  const updateUser = (updatedUser) => {
     localStorage.setItem(
       "greenbasket-user",
-      JSON.stringify(
-        updatedUser
-      )
+      JSON.stringify(updatedUser)
     );
 
-    setUser(updatedUser);
+    setLocalUser(updatedUser);
 
-    // Notify other contexts that user data changed
     window.dispatchEvent(
-      new Event(
-        "greenbasket-auth-change"
-      )
+      new Event("greenbasket-auth-change")
     );
   };
 
@@ -113,16 +102,13 @@ function AuthProvider({
     logout,
     updateUser,
 
-    isAuthenticated:
-      Boolean(
-        token && user
-      ),
+    loading: sessionLoading,
+
+    isAuthenticated: Boolean(user),
   };
 
   return (
-    <AuthContext.Provider
-      value={authInfo}
-    >
+    <AuthContext.Provider value={authInfo}>
       {children}
     </AuthContext.Provider>
   );

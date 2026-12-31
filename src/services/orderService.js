@@ -30,18 +30,17 @@ export const createOrder = async (
   orderData,
   token
 ) => {
-  if (!token) {
-    throw new Error(
-      "Authentication token is missing"
-    );
-  }
-
   const response = await axios.post(
-    `${API_URL}/orders`,
+    "/api/orders",
     orderData,
     {
+      withCredentials: true,
       headers: {
-        Authorization: `Bearer ${token}`,
+        ...(token
+          ? {
+              Authorization: `Bearer ${token}`,
+            }
+          : {}),
         "Content-Type": "application/json",
       },
     }

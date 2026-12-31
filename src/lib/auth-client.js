@@ -6,4 +6,8 @@ const authBaseURL =
 
 export const authClient = createAuthClient({
   baseURL: `${authBaseURL}/api/better-auth`,
+
+  fetchOptions: {
+    credentials: "include",
+  },
 });

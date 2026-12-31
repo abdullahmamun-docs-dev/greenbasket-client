@@ -1,16 +1,8 @@
 {
   "rewrites": [
     {
-      "source": "/api/better-auth/:path*",
-      "destination": "https://greenbasket-server-kqa6.onrender.com/api/better-auth/:path*"
-    },
-    {
-      "source": "/api/orders",
-      "destination": "https://greenbasket-server-kqa6.onrender.com/api/orders"
-    },
-    {
-      "source": "/api/orders/:path*",
-      "destination": "https://greenbasket-server-kqa6.onrender.com/api/orders/:path*"
+      "source": "/api/:path*",
+      "destination": "https://greenbasket-server-kqa6.onrender.com/api/:path*"
     }
   ]
 }

@@ -1,8 +1,8 @@
 {
   "rewrites": [
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/api/better-auth/:path*",
+      "destination": "https://greenbasket-server-kqa6.onrender.com/api/better-auth/:path*"
     }
   ]
 }

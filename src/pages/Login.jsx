@@ -3,16 +3,11 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { useCallback, useEffect } from "react";
 import { Lock, Mail, LogIn } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import axios from "axios";
 import { useAuth } from "../hooks/useAuth";
-
-const API_URL = import.meta.env.VITE_API_URL;
-const GOOGLE_CLIENT_ID =
-  import.meta.env.VITE_GOOGLE_CLIENT_ID;
+import { authClient } from "../lib/auth-client";
 
 function Login() {
   const navigate = useNavigate();
@@ -22,71 +17,6 @@ function Login() {
 
   const from =
     location.state?.from?.pathname || "/";
-
-  const handleGoogleLogin = useCallback(
-    async (response) => {
-      try {
-        const result = await axios.post(
-          `${API_URL}/auth/google`,
-          {
-            credential: response.credential,
-          }
-        );
-
-        const { token, user } = result.data;
-
-        login(user, token);
-
-        toast.success(
-          "Google login successful!"
-        );
-
-        navigate(from, {
-          replace: true,
-        });
-      } catch (error) {
-        console.error(
-          "Google login error:",
-          error
-        );
-
-        const message =
-          error.response?.data?.message ||
-          "Google login failed. Please try again.";
-
-        toast.error(message);
-      }
-    },
-    [login, navigate, from]
-  );
-
-  // Load Google Identity Services
-  useEffect(() => {
-    const scriptId =
-      "google-identity-services";
-
-    if (
-      !document.getElementById(scriptId)
-    ) {
-      const script =
-        document.createElement("script");
-
-      script.id = scriptId;
-      script.src =
-        "https://accounts.google.com/gsi/client";
-      script.async = true;
-      script.defer = true;
-
-      document.body.appendChild(script);
-    }
-
-    window.handleGoogleLogin =
-      handleGoogleLogin;
-
-    return () => {
-      delete window.handleGoogleLogin;
-    };
-  }, [handleGoogleLogin]);
 
   const {
     register,
@@ -99,19 +29,31 @@ function Login() {
 
   const onSubmit = async (data) => {
     try {
-      const response = await axios.post(
-        `${API_URL}/auth/login`,
-        data
-      );
+      const result =
+        await authClient.signIn.email({
+          email: data.email,
+          password: data.password,
+        });
 
-      const { token, user } = response.data;
+      if (result.error) {
+        throw new Error(
+          result.error.message ||
+            "Login failed."
+        );
+      }
 
-      login(user, token);
+      const session =
+        await authClient.getSession();
 
-      console.log(
-        "Logged in user:",
-        user
-      );
+      if (session.error || !session.data) {
+        throw new Error(
+          "Login succeeded, but session could not be loaded."
+        );
+      }
+
+      const user = session.data.user;
+
+      login(user, null);
 
       toast.success(
         "Login successful!"
@@ -122,17 +64,44 @@ function Login() {
       });
     } catch (error) {
       console.error(
-        "Login error:",
+        "Better Auth login error:",
         error
       );
 
-      const message =
-        error.response?.data?.message ||
-        "Login failed. Please try again.";
-
-      toast.error(message);
+      toast.error(
+        error.message ||
+          "Login failed. Please try again."
+      );
     }
   };
+
+  const handleGoogleLogin =
+    async () => {
+      try {
+        const result =
+          await authClient.signIn.social({
+            provider: "google",
+            callbackURL: `${window.location.origin}${from}`,
+          });
+
+        if (result.error) {
+          throw new Error(
+            result.error.message ||
+              "Google login failed."
+          );
+        }
+      } catch (error) {
+        console.error(
+          "Better Auth Google login error:",
+          error
+        );
+
+        toast.error(
+          error.message ||
+            "Google login failed. Please try again."
+        );
+      }
+    };
 
   return (
     <div className="auth-page">
@@ -315,28 +284,13 @@ function Login() {
               <span>OR</span>
             </div>
 
-            {/* Google Login */}
-            <div className="google-login-container">
-              <div
-                id="g_id_onload"
-                data-client_id={
-                  GOOGLE_CLIENT_ID
-                }
-                data-callback="handleGoogleLogin"
-                data-auto_prompt="false"
-              ></div>
-
-              <div
-                className="g_id_signin"
-                data-type="standard"
-                data-size="large"
-                data-theme="outline"
-                data-text="continue_with"
-                data-shape="rectangular"
-                data-logo_alignment="left"
-                data-width="100%"
-              ></div>
-            </div>
+            <button
+              type="button"
+              className="auth-secondary-button"
+              onClick={handleGoogleLogin}
+            >
+              Continue with Google
+            </button>
 
             <div className="auth-divider">
               <span>

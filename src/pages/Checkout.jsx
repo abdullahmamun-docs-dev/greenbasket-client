@@ -99,7 +99,7 @@ function Checkout() {
       (total, item) =>
         total +
         getItemPrice(item) *
-          Number(item.quantity || 0),
+        Number(item.quantity || 0),
       0
     );
 
@@ -108,7 +108,7 @@ function Checkout() {
       (total, item) =>
         total +
         Number(item.price || 0) *
-          Number(item.quantity || 0),
+        Number(item.quantity || 0),
       0
     );
 
@@ -130,8 +130,8 @@ function Checkout() {
     Math.max(
       0,
       subtotal -
-        couponDiscount +
-        deliveryCharge
+      couponDiscount +
+      deliveryCharge
     );
 
   const totalItems =
@@ -156,33 +156,19 @@ function Checkout() {
       return;
     }
 
-    const authToken =
-      token ||
-      localStorage.getItem(
-        "greenbasket-token"
-      );
-
-    if (!authToken) {
-      toast.error(
-        "Please login before applying a coupon."
-      );
-      return;
-    }
-
     try {
       setIsApplyingCoupon(true);
 
       const response =
         await validateCoupon(
           code,
-          subtotal,
-          authToken
+          subtotal
         );
 
       if (!response?.valid) {
         throw new Error(
           response?.message ||
-            "Invalid coupon."
+          "Invalid coupon."
         );
       }
 
@@ -203,8 +189,8 @@ function Checkout() {
 
       toast.error(
         error.response?.data?.message ||
-          error.message ||
-          "Failed to apply coupon."
+        error.message ||
+        "Failed to apply coupon."
       );
     } finally {
       setIsApplyingCoupon(false);
@@ -235,23 +221,9 @@ function Checkout() {
         "greenbasket-token"
       );
 
-    if (!user?.id) {
+    if (!user) {
       toast.error(
         "Please login before placing your order."
-      );
-
-      navigate("/login", {
-        state: {
-          from: location,
-        },
-      });
-
-      return;
-    }
-
-    if (!authToken) {
-      toast.error(
-        "Your session has expired. Please login again."
       );
 
       navigate("/login", {
@@ -351,7 +323,7 @@ function Checkout() {
           discountedPrice:
             Number(
               item.discountedPrice ||
-                0
+              0
             ) || null,
         })
       ),
@@ -406,7 +378,7 @@ function Checkout() {
       ) {
         toast.success(
           response.message ||
-            "Order placed successfully!"
+          "Order placed successfully!"
         );
 
         clearCart();
@@ -492,14 +464,14 @@ function Checkout() {
       console.error(
         "Checkout error:",
         error.response?.data ||
-          error
+        error
       );
 
       toast.error(
         error.response?.data
           ?.message ||
-          error.message ||
-          "Failed to process your order. Please try again."
+        error.message ||
+        "Failed to process your order. Please try again."
       );
     } finally {
       setIsSubmitting(false);
@@ -706,12 +678,11 @@ function Checkout() {
                 {/* COD */}
 
                 <label
-                  className={`checkout-payment-option ${
-                    selectedPaymentMethod ===
+                  className={`checkout-payment-option ${selectedPaymentMethod ===
                     "cod"
-                      ? "selected"
-                      : ""
-                  }`}
+                    ? "selected"
+                    : ""
+                    }`}
                 >
                   <input
                     type="radio"
@@ -748,22 +719,21 @@ function Checkout() {
 
                   {selectedPaymentMethod ===
                     "cod" && (
-                    <CheckCircle2
-                      size={18}
-                      className="checkout-selected-icon"
-                    />
-                  )}
+                      <CheckCircle2
+                        size={18}
+                        className="checkout-selected-icon"
+                      />
+                    )}
                 </label>
 
                 {/* STRIPE */}
 
                 <label
-                  className={`checkout-payment-option ${
-                    selectedPaymentMethod ===
+                  className={`checkout-payment-option ${selectedPaymentMethod ===
                     "stripe"
-                      ? "selected"
-                      : ""
-                  }`}
+                    ? "selected"
+                    : ""
+                    }`}
                 >
                   <input
                     type="radio"
@@ -802,11 +772,11 @@ function Checkout() {
 
                   {selectedPaymentMethod ===
                     "stripe" && (
-                    <CheckCircle2
-                      size={18}
-                      className="checkout-selected-icon"
-                    />
-                  )}
+                      <CheckCircle2
+                        size={18}
+                        className="checkout-selected-icon"
+                      />
+                    )}
                 </label>
               </div>
 
@@ -822,7 +792,7 @@ function Checkout() {
                 {isSubmitting
                   ? "Processing..."
                   : selectedPaymentMethod ===
-                      "stripe"
+                    "stripe"
                     ? "Continue to Payment"
                     : "Place Order"}
               </button>

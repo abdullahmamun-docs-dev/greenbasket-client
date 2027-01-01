@@ -1,61 +1,46 @@
 import {
   useEffect,
+  useMemo,
   useState,
 } from "react";
 
 import { WishlistContext } from "./WishlistContextValue";
+import { authClient } from "../lib/auth-client";
 
-const getUserWishlistKey = () => {
-  try {
-    const savedUser =
-      localStorage.getItem(
-        "greenbasket-user"
-      );
+const getUserWishlistKey = (user) => {
+  const userId =
+    user?._id ||
+    user?.id ||
+    user?.email;
 
-    if (!savedUser) {
-      return null;
-    }
-
-    const user = JSON.parse(
-      savedUser
-    );
-
-    const userId =
-      user?._id ||
-      user?.id ||
-      user?.email;
-
-    if (!userId) {
-      return null;
-    }
-
-    return `greenbasket-wishlist-${userId}`;
-  } catch (error) {
-    console.error(
-      "Failed to identify wishlist user:",
-      error
-    );
-
+  if (!userId) {
     return null;
   }
+
+  return `greenbasket-wishlist-${userId}`;
 };
 
-const loadWishlist = () => {
+const loadWishlist = (user) => {
   try {
     const wishlistKey =
-      getUserWishlistKey();
+      getUserWishlistKey(user);
 
     if (!wishlistKey) {
       return [];
     }
 
     const savedWishlist =
-      localStorage.getItem(
-        wishlistKey
-      );
+      localStorage.getItem(wishlistKey);
 
-    return savedWishlist
-      ? JSON.parse(savedWishlist)
+    if (!savedWishlist) {
+      return [];
+    }
+
+    const parsedWishlist =
+      JSON.parse(savedWishlist);
+
+    return Array.isArray(parsedWishlist)
+      ? parsedWishlist
       : [];
   } catch (error) {
     console.error(
@@ -70,154 +55,191 @@ const loadWishlist = () => {
 export function WishlistProvider({
   children,
 }) {
-  const [
-    wishlist,
-    setWishlist,
-  ] = useState(loadWishlist);
+  const {
+    data: session,
+    isPending,
+  } = authClient.useSession();
 
-  // =====================================================
-  // SAVE CURRENT USER'S WISHLIST
-  // =====================================================
+  const user = session?.user || null;
 
+  /*
+   * This state only stores wishlist changes
+   * made during the current session.
+   *
+   * We do NOT call setState inside an effect.
+   */
+  const [wishlistState, setWishlistState] =
+    useState({});
+
+  const userWishlistKey =
+    getUserWishlistKey(user);
+
+  /*
+   * If the current user has not changed anything
+   * during this React session, read the existing
+   * wishlist directly from localStorage.
+   */
+  const wishlist = useMemo(() => {
+    if (isPending || !userWishlistKey) {
+      return [];
+    }
+
+    if (
+      Object.prototype.hasOwnProperty.call(
+        wishlistState,
+        userWishlistKey
+      )
+    ) {
+      return wishlistState[userWishlistKey];
+    }
+
+    return loadWishlist(user);
+  }, [
+    isPending,
+    user,
+    userWishlistKey,
+    wishlistState,
+  ]);
+
+  /*
+   * Save wishlist changes to localStorage.
+   *
+   * This effect only synchronizes with an
+   * external system. It does NOT call setState.
+   */
   useEffect(() => {
-    const wishlistKey =
-      getUserWishlistKey();
-
-    if (!wishlistKey) {
+    if (isPending || !userWishlistKey) {
       return;
     }
 
     localStorage.setItem(
-      wishlistKey,
+      userWishlistKey,
       JSON.stringify(wishlist)
     );
-  }, [wishlist]);
-
-  // =====================================================
-  // HANDLE LOGIN / LOGOUT / USER CHANGE
-  // =====================================================
-
-  useEffect(() => {
-    const handleAuthChange = () => {
-      setWishlist(
-        loadWishlist()
-      );
-    };
-
-    window.addEventListener(
-      "greenbasket-auth-change",
-      handleAuthChange
-    );
-
-    return () => {
-      window.removeEventListener(
-        "greenbasket-auth-change",
-        handleAuthChange
-      );
-    };
-  }, []);
+  }, [
+    isPending,
+    userWishlistKey,
+    wishlist,
+  ]);
 
   // =====================================================
   // ADD TO WISHLIST
   // =====================================================
 
-  const addToWishlist = (
-    product
-  ) => {
-    if (!getUserWishlistKey()) {
+  const addToWishlist = (product) => {
+    if (!user || !userWishlistKey) {
       return;
     }
 
-    setWishlist(
-      (currentWishlist) => {
-        const alreadyAdded =
-          currentWishlist.some(
-            (item) =>
-              item._id ===
-              product._id
-          );
+    setWishlistState((previousState) => {
+      const currentWishlist =
+        previousState[userWishlistKey] ??
+        loadWishlist(user);
 
-        if (alreadyAdded) {
-          return currentWishlist;
-        }
+      const alreadyAdded =
+        currentWishlist.some(
+          (item) =>
+            String(item._id) ===
+            String(product._id)
+        );
 
-        return [
+      if (alreadyAdded) {
+        return previousState;
+      }
+
+      return {
+        ...previousState,
+        [userWishlistKey]: [
           ...currentWishlist,
           product,
-        ];
-      }
-    );
+        ],
+      };
+    });
   };
 
   // =====================================================
   // REMOVE FROM WISHLIST
   // =====================================================
 
-  const removeFromWishlist = (
-    productId
-  ) => {
-    setWishlist(
-      (currentWishlist) =>
+  const removeFromWishlist = (productId) => {
+    if (!user || !userWishlistKey) {
+      return;
+    }
+
+    setWishlistState((previousState) => {
+      const currentWishlist =
+        previousState[userWishlistKey] ??
+        loadWishlist(user);
+
+      const updatedWishlist =
         currentWishlist.filter(
           (item) =>
-            item._id !== productId
-        )
-    );
+            String(item._id) !==
+            String(productId)
+        );
+
+      return {
+        ...previousState,
+        [userWishlistKey]: updatedWishlist,
+      };
+    });
   };
 
   // =====================================================
   // TOGGLE WISHLIST
   // =====================================================
 
-  const toggleWishlist = (
-    product
-  ) => {
-    if (!getUserWishlistKey()) {
+  const toggleWishlist = (product) => {
+    if (!user || !userWishlistKey) {
       return;
     }
 
-    setWishlist(
-      (currentWishlist) => {
-        const alreadyAdded =
-          currentWishlist.some(
-            (item) =>
-              item._id ===
-              product._id
-          );
+    setWishlistState((previousState) => {
+      const currentWishlist =
+        previousState[userWishlistKey] ??
+        loadWishlist(user);
 
-        if (alreadyAdded) {
-          return currentWishlist.filter(
-            (item) =>
-              item._id !==
-              product._id
-          );
-        }
+      const alreadyAdded =
+        currentWishlist.some(
+          (item) =>
+            String(item._id) ===
+            String(product._id)
+        );
 
-        return [
-          ...currentWishlist,
-          product,
-        ];
-      }
-    );
+      const updatedWishlist = alreadyAdded
+        ? currentWishlist.filter(
+            (item) =>
+              String(item._id) !==
+              String(product._id)
+          )
+        : [
+            ...currentWishlist,
+            product,
+          ];
+
+      return {
+        ...previousState,
+        [userWishlistKey]:
+          updatedWishlist,
+      };
+    });
   };
 
   // =====================================================
   // CHECK WISHLIST
   // =====================================================
 
-  const isInWishlist = (
-    productId
-  ) => {
+  const isInWishlist = (productId) => {
     return wishlist.some(
       (item) =>
-        item._id === productId
+        String(item._id) ===
+        String(productId)
     );
   };
 
   const value = {
     wishlist,
-    wishlistCount:
-      wishlist.length,
+    wishlistCount: wishlist.length,
     addToWishlist,
     removeFromWishlist,
     toggleWishlist,

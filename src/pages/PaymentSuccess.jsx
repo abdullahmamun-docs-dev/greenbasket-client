@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -19,7 +18,6 @@ import {
 
 import { toast } from "sonner";
 
-import { useAuth } from "../hooks/useAuth";
 import { useCart } from "../hooks/useCart";
 import { verifyStripePayment } from "../services/paymentService";
 
@@ -27,22 +25,28 @@ function PaymentSuccess() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const sessionId = searchParams.get("session_id");
+  const sessionId =
+    searchParams.get("session_id");
 
-  const { token } = useAuth();
   const { clearCart } = useCart();
 
-  const [isVerifying, setIsVerifying] = useState(true);
-  const [paymentVerified, setPaymentVerified] = useState(false);
-  const [transactionId, setTransactionId] = useState("");
+  const [isVerifying, setIsVerifying] =
+    useState(true);
 
-  const verificationStartedRef = useRef(false);
+  const [paymentVerified, setPaymentVerified] =
+    useState(false);
+
+  const [transactionId, setTransactionId] =
+    useState("");
+
+  const verificationStartedRef =
+    useRef(false);
 
   useEffect(() => {
     let cancelled = false;
 
     const verifyPayment = async () => {
-      if (!sessionId || !token) {
+      if (!sessionId) {
         if (!cancelled) {
           setIsVerifying(false);
         }
@@ -53,10 +57,13 @@ function PaymentSuccess() {
       const verificationKey =
         `greenbasket-payment-verified-${sessionId}`;
 
-      // Prevent duplicate verification for the same Stripe session.
+      // Prevent duplicate verification
+      // for the same Stripe session.
       if (
         verificationStartedRef.current ||
-        sessionStorage.getItem(verificationKey)
+        sessionStorage.getItem(
+          verificationKey
+        )
       ) {
         if (!cancelled) {
           setIsVerifying(false);
@@ -68,24 +75,22 @@ function PaymentSuccess() {
       verificationStartedRef.current = true;
 
       try {
-        const response = await verifyStripePayment(
-          sessionId,
-          token
-        );
+        const response =
+          await verifyStripePayment(
+            sessionId
+          );
 
         if (cancelled) {
           return;
         }
 
-        if (response.success) {
+        if (response?.success) {
           setPaymentVerified(true);
 
           setTransactionId(
             response.transactionId || ""
           );
 
-          // Mark this Stripe session as verified
-          // before clearing the cart or showing the toast.
           sessionStorage.setItem(
             verificationKey,
             "true"
@@ -98,11 +103,14 @@ function PaymentSuccess() {
           );
         } else {
           toast.error(
-            "Payment could not be verified."
+            response?.message ||
+              "Payment could not be verified."
           );
 
           navigate(
-            `/payment-failed?orderId=${response.orderId || ""}`
+            `/payment-failed?orderId=${
+              response?.orderId || ""
+            }`
           );
         }
       } catch (error) {
@@ -131,7 +139,11 @@ function PaymentSuccess() {
     return () => {
       cancelled = true;
     };
-  }, [sessionId, token, clearCart, navigate]);
+  }, [
+    sessionId,
+    clearCart,
+    navigate,
+  ]);
 
   // =========================================
   // VERIFYING

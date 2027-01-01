@@ -1,47 +1,28 @@
-import { useEffect, useState } from "react";
 import { AuthContext } from "./AuthContext";
 import { authClient } from "../lib/auth-client";
 
 function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const {
+    data: session,
+    isPending,
+    error,
+  } = authClient.useSession();
 
-  // =====================================================
-  // LOAD BETTER AUTH SESSION
-  // =====================================================
-
-  useEffect(() => {
-    const loadSession = async () => {
-      try {
-        const result = await authClient.getSession();
-
-        if (result?.data?.user) {
-          setUser(result.data.user);
-          setToken(result.data.session?.token || null);
-        } else {
-          setUser(null);
-          setToken(null);
-        }
-      } catch (error) {
-        console.error("Failed to load Better Auth session:", error);
-        setUser(null);
-        setToken(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadSession();
-  }, []);
+  const user = session?.user || null;
+  const token = session?.session?.token || null;
 
   // =====================================================
   // LOGIN
   // =====================================================
 
   const login = (userData, authToken = null) => {
-    setUser(userData);
-    setToken(authToken);
+    // Better Auth manages the real session.
+    // This function is kept for compatibility with
+    // existing components.
+    console.log("Login session managed by Better Auth:", {
+      userData,
+      authToken,
+    });
   };
 
   // =====================================================
@@ -54,9 +35,6 @@ function AuthProvider({ children }) {
     } catch (error) {
       console.error("Logout error:", error);
     }
-
-    setUser(null);
-    setToken(null);
   };
 
   // =====================================================
@@ -64,8 +42,18 @@ function AuthProvider({ children }) {
   // =====================================================
 
   const updateUser = (updatedUser) => {
-    setUser(updatedUser);
+    // Better Auth session is the source of truth.
+    // Existing components can still call this function
+    // without breaking.
+    console.log(
+      "User update requested:",
+      updatedUser
+    );
   };
+
+  // =====================================================
+  // AUTH CONTEXT
+  // =====================================================
 
   const authInfo = {
     user,
@@ -73,8 +61,9 @@ function AuthProvider({ children }) {
     login,
     logout,
     updateUser,
-    loading,
+    loading: isPending,
     isAuthenticated: Boolean(user),
+    error,
   };
 
   return (

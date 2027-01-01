@@ -4,22 +4,17 @@ const API_URL = import.meta.env.VITE_API_URL;
 
 export const validateCoupon = async (
   code,
-  orderAmount,
-  token
+  orderAmount
 ) => {
-  if (!token) {
-    throw new Error("Authentication token is missing");
-  }
-
   const response = await axios.post(
-    `${API_URL}/coupons/validate`,
+    `${API_URL}/api/coupons/validate`,
     {
       code,
       orderAmount,
     },
     {
+      withCredentials: true,
       headers: {
-        Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
     }

@@ -1,7 +1,5 @@
 import axios from "axios";
 
-const API_URL = import.meta.env.VITE_API_URL;
-
 // =====================================================
 // CUSTOMER ORDERS
 // =====================================================
@@ -11,10 +9,15 @@ export const getOrdersByUser = async (
   token
 ) => {
   const response = await axios.get(
-    `${API_URL}/orders/user/${userId}`,
+    `/api/orders/user/${userId}`,
     {
+      withCredentials: true,
       headers: {
-        Authorization: `Bearer ${token}`,
+        ...(token
+          ? {
+              Authorization: `Bearer ${token}`,
+            }
+          : {}),
       },
     }
   );
@@ -26,21 +29,13 @@ export const getOrdersByUser = async (
 // CREATE ORDER
 // =====================================================
 
-export const createOrder = async (
-  orderData,
-  token
-) => {
+export const createOrder = async (orderData) => {
   const response = await axios.post(
     "/api/orders",
     orderData,
     {
       withCredentials: true,
       headers: {
-        ...(token
-          ? {
-              Authorization: `Bearer ${token}`,
-            }
-          : {}),
         "Content-Type": "application/json",
       },
     }
@@ -48,7 +43,6 @@ export const createOrder = async (
 
   return response.data;
 };
-
 // =====================================================
 // CANCEL CUSTOMER ORDER
 // =====================================================
@@ -58,11 +52,16 @@ export const cancelOrder = async (
   token
 ) => {
   const response = await axios.patch(
-    `${API_URL}/orders/${orderId}/cancel`,
+    `/api/orders/${orderId}/cancel`,
     {},
     {
+      withCredentials: true,
       headers: {
-        Authorization: `Bearer ${token}`,
+        ...(token
+          ? {
+              Authorization: `Bearer ${token}`,
+            }
+          : {}),
       },
     }
   );
@@ -78,10 +77,15 @@ export const getManagerOrders = async (
   token
 ) => {
   const response = await axios.get(
-    `${API_URL}/orders/manager`,
+    "/api/orders/manager",
     {
+      withCredentials: true,
       headers: {
-        Authorization: `Bearer ${token}`,
+        ...(token
+          ? {
+              Authorization: `Bearer ${token}`,
+            }
+          : {}),
       },
     }
   );
@@ -99,11 +103,16 @@ export const updateManagerOrderStatus = async (
   token
 ) => {
   const response = await axios.patch(
-    `${API_URL}/orders/manager/${orderId}/status`,
+    `/api/orders/manager/${orderId}/status`,
     { status },
     {
+      withCredentials: true,
       headers: {
-        Authorization: `Bearer ${token}`,
+        ...(token
+          ? {
+              Authorization: `Bearer ${token}`,
+            }
+          : {}),
       },
     }
   );
@@ -119,16 +128,22 @@ export const getManagerStats = async (
   token
 ) => {
   const response = await axios.get(
-    `${API_URL}/orders/manager/stats`,
+    "/api/orders/manager/stats",
     {
+      withCredentials: true,
       headers: {
-        Authorization: `Bearer ${token}`,
+        ...(token
+          ? {
+              Authorization: `Bearer ${token}`,
+            }
+          : {}),
       },
     }
   );
 
   return response.data;
 };
+
 // =====================================================
 // MARK COD ORDER AS PAID
 // =====================================================
@@ -138,11 +153,16 @@ export const markCodOrderAsPaid = async (
   token
 ) => {
   const response = await axios.patch(
-    `${API_URL}/orders/manager/${orderId}/payment`,
+    `/api/orders/manager/${orderId}/payment`,
     {},
     {
+      withCredentials: true,
       headers: {
-        Authorization: `Bearer ${token}`,
+        ...(token
+          ? {
+              Authorization: `Bearer ${token}`,
+            }
+          : {}),
       },
     }
   );
